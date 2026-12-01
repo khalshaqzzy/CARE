@@ -1,5 +1,27 @@
 # CARE Session Handoff
 
+## Performa Responder: Section Head response time — 1 December 2026
+
+**Problem:** some Section Heads showed "—" for average response time, in Performa Responder and in their own Kecepatan Respons card. Only `RESPONDED`/`MONITORED` counted as a response, and `RESPONDED` is written only while the Voice is Terbuka. Voices raised to a Section Head after the Group Leader answered, or assigned to them by the Manager, are already Direspon. So the Section Head's Proses or chat reply never counted.
+
+**Change (`fix/sh-response-time`, from `staging` b38f898, ADR-0060 addendum of 30 November):**
+
+- `DashboardPeople.measure()` (`apps/api/src/voices/dashboard-people.ts`) takes the person's **first own action** on the Voice as the response, including Proses, assign, chat message, raise, handover, report done and close.
+- Automatic escalations, close or report done on behalf of the PIC (`onBehalf`), and the reporter's own actions are excluded.
+- The clock starts at the latest arrival: submit, an escalation naming the person in `holders`, or a `VoiceAssignment` to them made by someone else.
+- Applies to `GET /dashboard/handlers` and `GET /dashboard/me` alike. No migration and no contract change.
+- The fix was first written and tested in a cloud session (commit `42ca889`, not pushable there) and re-applied locally on this branch.
+
+**Checks (local, Windows, Docker `pgvector/pgvector:pg16`):**
+
+- The new test fails on the old query and passes with the new one.
+- `dashboard-people`, `dashboard-stored-timings` and `organization-dashboard`: 46/46.
+- Full API integration: 207/208. The one failure is `organization-routing` "10,000-account monthly profile", which hit its 300 s timeout on this laptop. That test covers organization import, not the dashboard query. The cloud run (PostgreSQL 16) passed all 208.
+- API `tsc`, eslint and prettier (changed files) are clean. Gitleaks finds nothing in the diff.
+- Not run locally: browser/capture jobs (no frontend change) and the hosted-only gates (CodeQL, Trivy, deployment).
+
+**Next:** push `fix/sh-response-time`, open a PR to `staging`, merge, then confirm `/ready`. Section Head rows should then show a figure wherever they acted on a Voice in the range.
+
 ## Status Voice: reported-done Voices count as Selesai — 28 November 2026
 
 **Problem:** a PIC reports a Medium or higher Voice done and it waits for approval. On the dashboard it still counted as Diproses, so finished work looked unfinished.

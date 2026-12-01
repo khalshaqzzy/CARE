@@ -164,3 +164,13 @@ A labelled dock removes guesswork about icon meaning, a recurring issue for occa
   - **Status Voice ("how is my unit").** It adds **Perlu perhatian** (lewat batas, < 24 jam, kritis over the unit cohort, `summary.attention`) right under the status tiles, and drops the status bar.
   - **Preview summary.** It gains `responded`, `inProgress`, `closedByMe` and `attention`.
   - **Work items.** `GET /work-items` accepts `action=closed`.
+
+### Follow-up decision (30 November 2026): the first own action is the response
+
+- **Problem.** Some Section Heads showed "—" for average response time, in Performa Responder and in Kecepatan Respons & Penanganan Saya. Only `RESPONDED` and `MONITORED` events counted as a response, and `RESPONDED` is written only while the Voice is still Terbuka. In a section with Group Leaders, the Group Leader answers first. A Voice that is later raised to the Section Head, or assigned to them by the Manager, is already Direspon. The Section Head then presses Proses, assigns, raises or writes in the chat. None of those actions counted, so the Section Head had no response sample.
+- **Decision.** A person's response on a Voice is their **first own action** on it, whatever it is:
+  - `RESPONDED`, `MONITORED`, `PROCEEDED`, `TARGET_SET`, `ASSIGNED`, `REASSIGNED`, `HANDOVER_COMPLETED`, `MESSAGE_SENT`, `REMINDED`, `SEVERITY_CHANGED`, `CLOSURE_APPROVED`, `CLOSURE_RETURNED`, a manual `ESCALATED`, and `CLOSURE_REPORTED` or `CLOSED`.
+  - Not counted: automatic escalations (`automatic: true`), whose actor is the former holder; closing or reporting done on behalf of the PIC (`onBehalf: true`, ADR-0086); and anything the reporter does on their own Voice.
+- **Start of the clock.** The clock starts at the latest arrival before that action: submit, an `ESCALATED` event naming the person in `holders`, or a `VoiceAssignment` to them made by someone else. Taking a Voice over (assigning oneself) is not an arrival.
+- **Unchanged.** There is still one sample per person per Voice, and negative durations are dropped. The unit-level speed card (ADR-0071, `VoiceResponseTiming`) still measures the first answer to the reporter. No migration and no API contract change are involved.
+- **Validation.** The new `dashboard-people` integration test covers three cases: a Voice raised to the Section Head and processed (Proses); a Voice assigned by the Manager and answered by chat; and a close on behalf, which is not counted. The test fails on the old query.

@@ -286,7 +286,7 @@ export class DashboardPeople {
       WITH cohort AS MATERIALIZED (
         SELECT v.id, v."submittedAt", v.status, v."currentHandlerId", v."handlingCycleNumber",
           v."tierHolderIds", v."tierLowerHolderIds", v."tierObserverIds", v."tierParticipantIds",
-          v."closureReportedById"
+          v."closureReportedById", v."reporterId"
         FROM "Voice" v WHERE (${sql}) AND v."legacySource" IS NULL
       ),
       people AS (SELECT unnest(${ids}::uuid[]) AS pid),
@@ -353,20 +353,40 @@ export class DashboardPeople {
         GROUP BY x.pid
       ),
       -- Response time runs from when the Voice reached the person, not from submit.
+      -- The response is the person's first own action on the Voice: a Voice that
+      -- reached them through assignment or escalation is usually no longer OPEN,
+      -- so no RESPONDED event is written and Proses or a chat reply is the answer.
+      -- Automatic escalations and closures on behalf of the PIC are not theirs.
       responses AS (
-        SELECT e."actorId" AS pid, e."voiceId", min(e."occurredAt") AS at FROM events e
-        WHERE e.type IN ('RESPONDED', 'MONITORED') GROUP BY 1, 2
+        SELECT e."actorId" AS pid, e."voiceId", min(e."occurredAt") AS at
+        FROM cohort c JOIN "VoiceEvent" e ON e."voiceId" = c.id
+        JOIN people p ON p.pid = e."actorId"
+        WHERE e."actorId" <> c."reporterId" AND (
+          e.type IN ('RESPONDED', 'MONITORED', 'PROCEEDED', 'TARGET_SET', 'ASSIGNED',
+            'REASSIGNED', 'HANDOVER_COMPLETED', 'MESSAGE_SENT', 'REMINDED', 'SEVERITY_CHANGED',
+            'CLOSURE_APPROVED', 'CLOSURE_RETURNED')
+          OR (e.type = 'ESCALATED' AND COALESCE(e.payload->>'automatic', '') <> 'true')
+          OR (e.type IN ('CLOSURE_REPORTED', 'CLOSED')
+            AND COALESCE(e.payload->>'onBehalf', '') <> 'true'))
+        GROUP BY 1, 2
       ),
-      escalations AS (
+      -- When the Voice reached the person after submit: named as an escalation
+      -- holder, or assigned by someone else (taking a Voice over is not arriving).
+      arrivals AS (
         SELECT e."voiceId", h.pid::uuid AS pid, e."occurredAt" FROM events e
           CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(e.payload->'holders', '[]'::jsonb)) h(pid)
           WHERE e.type = 'ESCALATED'
+        UNION ALL
+        SELECT a."voiceId", a."handlerId", a."assignedAt"
+        FROM cohort c JOIN "VoiceAssignment" a ON a."voiceId" = c.id
+        JOIN people p ON p.pid = a."handlerId"
+        WHERE a."actorId" <> a."handlerId"
       ),
       response_times AS (
         SELECT r.pid, EXTRACT(EPOCH FROM r.at - GREATEST(c."submittedAt",
           COALESCE(max(x."occurredAt"), c."submittedAt")))::float8 AS seconds
         FROM responses r JOIN cohort c ON c.id = r."voiceId"
-        LEFT JOIN escalations x ON x."voiceId" = r."voiceId" AND x.pid = r.pid AND x."occurredAt" <= r.at
+        LEFT JOIN arrivals x ON x."voiceId" = r."voiceId" AND x.pid = r.pid AND x."occurredAt" <= r.at
         GROUP BY r.pid, r."voiceId", r.at, c."submittedAt"
       ),
       response AS (
