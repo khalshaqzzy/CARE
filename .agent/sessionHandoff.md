@@ -1,5 +1,26 @@
 # CARE Session Handoff
 
+## Dependency security: cross-spawn and React Router advisories — 1 December 2026
+
+**Problem:** the staging run for PR #142 (Section Head response time, merge `22c7d61`) did not deploy. Attempt 1 failed `API (performance)` marginally (organization aggregate p95 3,044 ms vs 3,000 ms, a code path the fix does not touch). Attempt 2 passed performance but failed `Dependency security`: new advisories were published in between. satucare.com stayed on `b38f898`.
+
+**Change (`fix/dependency-advisories`, from `staging` `22c7d61`, ADR-0045 addendum of 1 December):**
+
+- `pnpm-workspace.yaml` overrides `cross-spawn@^7.0.0` to `7.1.2` (Critical GHSA-ghv9-86vm-4v8m, transitive via ESLint and 15 other paths).
+- `react-router-dom` `7.18.2` → `7.18.7` in `apps/web-voice` and `apps/web-admin` (two High: GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj). The 8.x major was not adopted.
+- PR #143's first CI run then failed `Production containers and routing`: Alpine v3.24 replaced `libcrypto3`/`libssl3` 3.5.9-r1 with 3.5.9-r2 and dropped r1. Both web Dockerfiles and `deploy/postgres/Dockerfile` now pin 3.5.9-r2 (ADR-0041 addendum of 1 December). Every other apk pin was checked against the current v3.24 index and still matches.
+- No application code changes.
+
+**Checks (local, Windows):**
+
+- `pnpm audit --audit-level high` exits 0 (16 Moderate, 3 Low); `pnpm install --frozen-lockfile` is clean.
+- `pnpm typecheck` and `pnpm build` pass; web-voice 166, web-admin 2 and frontend-core 16 unit tests pass.
+- `pnpm pwa:compat-check` passes (main gzip 149,160 bytes); prettier clean on changed files.
+- The pinned `apk add` lines install 3.5.9-r2 on the pinned nginx and Postgres bases.
+- Not run locally: Playwright browser/legacy/capture/fullstack and hosted-only gates; CI covers them.
+
+**Next:** PR #143 to `staging`: wait for green CI, then merge. The staging deploy then also ships the Section Head response-time fix (`22c7d61`); confirm `/ready` `releaseSha`.
+
 ## Performa Responder: Section Head response time — 1 December 2026
 
 **Problem:** some Section Heads showed "—" for average response time, in Performa Responder and in their own Kecepatan Respons card. Only `RESPONDED`/`MONITORED` counted as a response, and `RESPONDED` is written only while the Voice is Terbuka. Voices raised to a Section Head after the Group Leader answered, or assigned to them by the Manager, are already Direspon. So the Section Head's Proses or chat reply never counted.

@@ -171,3 +171,13 @@ each pinned base (`linux/amd64`); `nginx -t` passes and PostgreSQL 16.15 starts
 its binary. Local Trivy scans of the three patched runtimes (vulnerabilities,
 High/Critical, unfixed included, repository `.trivyignore`) report 0 findings.
 The hosted container and Trivy gates remain the release checks.
+
+## 1 December 2026: OpenSSL 3.5.9-r2
+
+Alpine v3.24 replaced `libcrypto3`/`libssl3` 3.5.9-r1 with 3.5.9-r2 and removed
+the earlier build from the repository, so the pinned `apk add` failed again in
+both nginx runtimes and the Postgres runtime ("unable to select packages").
+All three Alpine runtimes now pin `libcrypto3=3.5.9-r2` and `libssl3=3.5.9-r2`;
+every other pin is unchanged and still matches the current v3.24 index. The
+pinned `apk add` lines were run on the pinned nginx and Postgres bases and
+install 3.5.9-r2. The hosted container and Trivy gates remain the release checks.
