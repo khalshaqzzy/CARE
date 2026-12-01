@@ -154,6 +154,7 @@ describe('Dashboard people: handling performance and member participation', () =
     await db.closureCycle.deleteMany();
     await db.voiceHandlingTarget.deleteMany();
     await db.voiceEvent.deleteMany();
+    await db.voiceAssignment.deleteMany();
     await db.voice.deleteMany();
   });
   afterAll(() => db.$disconnect());
@@ -234,6 +235,60 @@ describe('Dashboard people: handling performance and member participation', () =
     expect(byName['Andi SH']!.onTimeRate).toBeCloseTo(2 / 3);
     expect(byName['Hadi GL']).toMatchObject({ held: 1, autoEscalated: 1, onTimeRate: 0 });
     expect(byName['Budi SH']).toMatchObject({ held: 1, onTimeRate: 1 });
+  });
+
+  it('counts the first own action on an assigned or raised Voice as the response', async () => {
+    const at = (h: number) => new Date(new Date('2026-08-10T01:00:00Z').getTime() + h * hour);
+    // The Group Leader answered, then the Voice was raised to the Section Head,
+    // who pressed Proses three hours after it arrived. No RESPONDED is written.
+    const raised = await voice({
+      tierHolderIds: [sectionHead.accountId],
+      tierObserverIds: [groupLeader.accountId],
+      status: 'IN_PROGRESS',
+      currentHandlerId: sectionHead.accountId,
+    });
+    await event(raised.id, 'RESPONDED', groupLeader.accountId, at(1));
+    await event(raised.id, 'ESCALATED', groupLeader.accountId, at(4), {
+      automatic: true,
+      holders: [sectionHead.accountId],
+      previousHolders: [groupLeader.accountId],
+    });
+    await event(raised.id, 'PROCEEDED', sectionHead.accountId, at(7));
+    // The Manager assigned the Section Head, whose first chat came an hour later.
+    const assigned = await voice({
+      status: 'RESPONDED',
+      currentHandlerId: sectionHead.accountId,
+      handlerType: 'SECTION_HEAD',
+    });
+    await db.voiceAssignment.create({
+      data: {
+        voiceId: assigned.id,
+        handlerId: sectionHead.accountId,
+        handlerType: 'SECTION_HEAD',
+        actorId: manager.accountId,
+        assignedAt: at(2),
+      },
+    });
+    await event(assigned.id, 'ASSIGNED', manager.accountId, at(2));
+    await event(assigned.id, 'RESPONDED', manager.accountId, at(2));
+    await event(assigned.id, 'MESSAGE_SENT', member.accountId, at(2.5));
+    await event(assigned.id, 'MESSAGE_SENT', sectionHead.accountId, at(3));
+    await event(assigned.id, 'PROCEEDED', sectionHead.accountId, at(5));
+    // Closing on behalf of the Group Leader is not the Section Head's own answer.
+    const onBehalf = await voice({ status: 'CLOSED', currentHandlerId: groupLeader.accountId });
+    await event(onBehalf.id, 'CLOSED', sectionHead.accountId, at(9), { onBehalf: true });
+
+    expect(await people.mine(sectionHead, {})).toMatchObject({
+      averageResponseSeconds: 2 * 3600,
+      responseSampleCount: 2,
+    });
+    const row = (await people.handlers(manager, {})).items.find((item) => item.name === 'Andi SH');
+    expect(row).toMatchObject({ averageResponseSeconds: 2 * 3600 });
+    // The Group Leader keeps their own answer; the automatic escalation is not one.
+    expect(await people.mine(groupLeader, {})).toMatchObject({
+      averageResponseSeconds: 3600,
+      responseSampleCount: 1,
+    });
   });
 
   it('limits each viewer to the leaders below them and refuses the rest', async () => {
