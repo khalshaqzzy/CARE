@@ -104,3 +104,29 @@ fixed in 3.22.1. It comes only through `@prisma/config` 6.19.3, which pins
 `effect` 3.21.0. The workspace overrides `effect` to `3.22.5`, the newest 3.x
 release, so the major version is unchanged. After the override, `prisma validate`
 loads the config and the audit reports zero High/Critical findings.
+
+## cross-spawn 7.1.2 and React Router 7.18.7 — 1 December 2026
+
+`pnpm audit --audit-level high` began failing on 1 December, between two attempts
+of the same staging run, with three findings:
+
+- `cross-spawn` >= 7.0.0 < 7.1.0, Critical: command injection on Windows when
+  spawning batch files ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)).
+  It arrives transitively through ESLint and fifteen other tooling paths, all
+  pinned to 7.0.6. The workspace overrides `cross-spawn@^7.0.0` to `7.1.2`, the
+  newest 7.x release, so the major version is unchanged and the range stays
+  compatible with every dependant.
+- `react-router` >= 7.0.0 < 7.18.5, two High: route-manifest path expansion DoS
+  during SSR ([GHSA-2rq8-3rm6-2w8f](https://github.com/advisories/GHSA-2rq8-3rm6-2w8f))
+  and prototype pollution in the vendored turbo-stream deserializer
+  ([GHSA-qhgm-jj2j-75wj](https://github.com/advisories/GHSA-qhgm-jj2j-75wj)).
+  Both workforce and Admin clients render on the client only, so neither path is
+  reachable in CARE, but the audit gate is honoured rather than excepted.
+  `react-router-dom` is pinned to `7.18.7` in `web-voice` and `web-admin`, a
+  patch release on the same minor; the 8.x major was not adopted.
+
+Both releases were older than the default minimum release age. After the change
+the audit reports zero High/Critical findings (16 Moderate, 3 Low). Typecheck,
+build, frontend unit tests and the PWA compatibility budget (main gzip
+149,160 bytes) pass. Audit thresholds, workflow coverage and exceptions remain
+unchanged.
