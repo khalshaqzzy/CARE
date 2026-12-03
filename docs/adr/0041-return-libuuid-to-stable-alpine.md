@@ -181,3 +181,25 @@ All three Alpine runtimes now pin `libcrypto3=3.5.9-r2` and `libssl3=3.5.9-r2`;
 every other pin is unchanged and still matches the current v3.24 index. The
 pinned `apk add` lines were run on the pinned nginx and Postgres bases and
 install 3.5.9-r2. The hosted container and Trivy gates remain the release checks.
+
+## 3 December 2026: OpenSSL 3.5.10-r0
+
+Alpine v3.24 published `libcrypto3`/`libssl3` 3.5.10-r0 and removed 3.5.9-r2,
+so the pinned `apk add` failed again in both nginx runtimes and the Postgres
+runtime ("unable to select packages"). All three Alpine runtimes now pin
+`libcrypto3=3.5.10-r0` and `libssl3=3.5.10-r0`. Every other pin was compared
+with the current v3.24 `x86_64` index and still matches. The pinned `apk add`
+lines were run on the pinned nginx and Postgres bases and install 3.5.10-r0;
+Hadolint passes. The hosted container and Trivy gates remain the release checks.
+
+## 3 December 2026: BusyBox 1.37.0-r32
+
+The runtime-image Trivy scan then reported CVE-2026-140044 (High, BusyBox
+information disclosure through an unconfigured HTTP daemon document root) in
+`busybox`, `busybox-binsh` and `ssl_client` 1.37.0-r31, which both pinned bases
+(nginx-unprivileged 1.31.4 and postgres 16 Alpine) still ship. Alpine v3.24
+carries the fix in 1.37.0-r32. Both nginx runtimes and the Postgres runtime now
+pin all three packages to 1.37.0-r32. The rebuilt `care-web-admin` and
+`care-postgres` images scan clean for High/Critical with Trivy 0.70.0; Hadolint
+passes. `care-caddy` reports only the registered go-jose exception
+(CVE-2026-116587, expiring 31 December 2026).

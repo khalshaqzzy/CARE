@@ -1,5 +1,34 @@
 # CARE Session Handoff
 
+## Private repository: remove checks that need GitHub Advanced Security — 3 December 2026
+
+**Goal:** the repository is about to become private (personal account, GitHub Pro). Hosted checks that only work on public repositories must not block the release gate.
+
+**Change (`ci/private-repository-checks`, from `origin/staging` 93c41df, ADR-0087):**
+
+- `.github/workflows/ci.yml`: removed the `codeql` job and its `release-gate` dependency, the workflow-level `security-events: write` permission, and the PR-only `actions/dependency-review-action` step in `Dependency security` (`pnpm security:audit` stays).
+- Kept on purpose: `gitleaks/gitleaks-action` (no license needed for a personal account), Trivy, `pnpm audit`, every application/browser/migration/deployment job, and the `staging` Environment secrets (supported on private repositories with GitHub Pro).
+- `scripts/validation/validation.test.mjs`: new regression test that rejects CodeQL, SARIF upload, dependency review or `security-events` in any workflow, and checks that the release gate still requires `secrets`, `dependency-security`, `containers` and `deployment-quality`.
+- Docs: ADR-0087 (new), ADR-0047 addendum, rules.md hosted contract, PRD §26.7 and the CI checklist, releaseExecutionChecklist, deploymentGuide §6, implementationPhases.
+- Not changed: CI scope (no path skips). Estimated usage is ~45 runner minutes per CI run plus ~22 per staging deploy, about 52 runs in November, against 3,000 included minutes on Pro.
+
+**Unrelated gate fixes on the same branch.** The first PR run failed for reasons that also block `staging`:
+
+- `Dependency security`: new High advisory in `ws` (GHSA-37g9-w4hg-h9qr) via `openai`. `pnpm-workspace.yaml` overrides `ws@^8.0.0` to `8.23.1` (ADR-0045 addendum of 3 December). Audit: 0 High/Critical.
+- `Production containers and routing`: Alpine v3.24 replaced OpenSSL 3.5.9-r2 with 3.5.10-r0. Both web Dockerfiles and `deploy/postgres/Dockerfile` now pin 3.5.10-r0 (ADR-0041 addendum of 3 December). Every other apk pin still matches the index.
+- The next run's runtime-image Trivy scan found CVE-2026-140044 (High) in BusyBox 1.37.0-r31 shipped by the nginx and Postgres bases. All three Alpine runtimes now pin `busybox`, `busybox-binsh` and `ssl_client` 1.37.0-r32 (second ADR-0041 addendum). Rebuilt `care-web-admin` and `care-postgres` scan clean; `care-caddy` shows only the registered go-jose exception.
+
+**Checks (local, macOS):**
+
+- Actionlint 1.7.7 (pinned image): clean.
+- `pnpm test:validation`: 10/10 pass.
+- Prettier on changed files; Gitleaks directory and commit scans.
+- Pinned `apk add` lines install 3.5.10-r0 on the pinned nginx and Postgres bases; Hadolint is clean.
+- API typecheck passes and 176/176 API unit tests pass; `pnpm install --frozen-lockfile` is clean.
+- Not run locally: browser, integration and full container jobs; hosted CI covers them.
+
+**Next:** merge the PR to `staging` once CI is green (the `Release candidate gate` must pass without `codeql`), then promote to `main`. The owner then switches the repository to private in Settings → General → Danger Zone. After the switch, watch the first staging push to confirm that the deploy job still reads the `staging` environment secrets, and keep an eye on Actions minutes in Billing.
+
 ## Dependency security: cross-spawn and React Router advisories — 1 December 2026
 
 **Problem:** the staging run for PR #142 (Section Head response time, merge `22c7d61`) did not deploy. Attempt 1 failed `API (performance)` marginally (organization aggregate p95 3,044 ms vs 3,000 ms, a code path the fix does not touch). Attempt 2 passed performance but failed `Dependency security`: new advisories were published in between. satucare.com stayed on `b38f898`.

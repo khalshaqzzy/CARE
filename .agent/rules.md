@@ -161,8 +161,10 @@ docker run --rm -v "$PWD:/repo" -w /repo zricethezav/gitleaks:v8.24.3 \
 Every current push/PR trigger retains full application/security/deployment coverage:
 static/unit/provider contract, build/typecheck/OpenAPI/PWA, browser/capture shards,
 legacy WebKit, isolated integration/import/performance/fullstack jobs, data-upgrade
-harnesses, fresh and previous-SHA migration, deployment-script tests, CodeQL,
-Gitleaks, dependency review/audit and production containers/Trivy. All child results
+harnesses, fresh and previous-SHA migration, deployment-script tests, Gitleaks,
+dependency audit and production containers/Trivy. The repository is private, so
+checks that need GitHub Advanced Security (CodeQL code scanning, dependency review,
+SARIF upload, `security-events` permission) must not be added back (ADR-0087). All child results
 must succeed; failure, cancellation or unexpected skip cannot pass the release gate.
 No path-based CI skips or threshold changes are authorized by this policy.
 

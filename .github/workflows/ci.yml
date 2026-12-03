@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 # Cancel obsolete PR validation, but never an in-flight staging deployment.
 concurrency:
@@ -226,14 +225,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_VERSION: 8.24.3
 
-  codeql:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: github/codeql-action/init@adfda868f108ac4222129de456ea554034a27db7 # v4
-        with: { languages: javascript-typescript, build-mode: none, queries: security-extended }
-      - uses: github/codeql-action/analyze@adfda868f108ac4222129de456ea554034a27db7 # v4
-
   migration-release:
     name: Previous-SHA to current migration
     runs-on: ubuntu-22.04
@@ -446,9 +437,6 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
-        with: { fail-on-severity: high }
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with: { version: 11.8.0 }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -471,7 +459,6 @@ jobs:
         containers,
         secrets,
         dependency-security,
-        codeql,
       ]
     runs-on: ubuntu-22.04
     steps:

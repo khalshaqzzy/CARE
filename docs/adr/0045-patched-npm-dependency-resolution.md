@@ -130,3 +130,16 @@ the audit reports zero High/Critical findings (16 Moderate, 3 Low). Typecheck,
 build, frontend unit tests and the PWA compatibility budget (main gzip
 149,160 bytes) pass. Audit thresholds, workflow coverage and exceptions remain
 unchanged.
+
+## 3 December 2026: ws advisory
+
+`pnpm audit --audit-level high` started failing on a new High advisory in `ws`
+
+> = 8.0.0 < 8.23.0, memory exhaustion through unbounded automatic pong responses
+> ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)). The
+> only path is `@care/api` > `openai@7.5.0` > `ws@8.21.3`. `pnpm-workspace.yaml`
+> overrides `ws@^8.0.0` to `8.23.1`, which stays inside the `^8.18.0` range that
+> `openai` declares and is older than the default minimum release age. After the
+> change the audit reports zero High/Critical findings (18 Moderate, 3 Low). The
+> API typecheck and the 176 API unit tests pass. Audit thresholds, workflow
+> coverage and exceptions remain unchanged.
