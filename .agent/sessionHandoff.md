@@ -16,6 +16,7 @@
 
 - `Dependency security`: new High advisory in `ws` (GHSA-37g9-w4hg-h9qr) via `openai`. `pnpm-workspace.yaml` overrides `ws@^8.0.0` to `8.23.1` (ADR-0045 addendum of 3 December). Audit: 0 High/Critical.
 - `Production containers and routing`: Alpine v3.24 replaced OpenSSL 3.5.9-r2 with 3.5.10-r0. Both web Dockerfiles and `deploy/postgres/Dockerfile` now pin 3.5.10-r0 (ADR-0041 addendum of 3 December). Every other apk pin still matches the index.
+- The next run's runtime-image Trivy scan found CVE-2026-140044 (High) in BusyBox 1.37.0-r31 shipped by the nginx and Postgres bases. All three Alpine runtimes now pin `busybox`, `busybox-binsh` and `ssl_client` 1.37.0-r32 (second ADR-0041 addendum). Rebuilt `care-web-admin` and `care-postgres` scan clean; `care-caddy` shows only the registered go-jose exception.
 
 **Checks (local, macOS):**
 
