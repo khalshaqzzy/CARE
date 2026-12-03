@@ -19,6 +19,7 @@ overrides:
   proxy-addr@^2.0.0: 2.0.8
   source-map-js@^1.0.0: 1.2.2
   undici@^8.0.0: 8.12.3
+  ws@^8.0.0: 8.23.1
   zod@^4.0.0: 4.6.7
 
 importers:
@@ -126,7 +127,7 @@ importers:
         version: 8.3.0
       openai:
         specifier: 7.5.0
-        version: 7.5.0(ws@8.21.3)(zod@4.6.7)
+        version: 7.5.0(zod@4.6.7)
       prisma:
         specifier: 6.19.3
         version: 6.19.3(typescript@5.9.3)
@@ -2751,6 +2752,7 @@ packages:
   argon2@0.45.1:
     resolution: {integrity: sha512-skm+/WCjkGqCQxF7FG1LuZXM5yvbFjgbfiCGsud2oLgaDhh6b6dbH0b1EkghbM+xx4Bj8Ape+KKgixoIlWZicQ==}
     engines: {node: '>=16.17.0'}
+    deprecated: This version has a bug in hash encoding and generates invalid hashes, please update to v0.45.2 or later
 
   argparse@2.0.1:
     resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
@@ -4367,7 +4369,7 @@ packages:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
       '@smithy/hash-node': '>=4.3.0 <5'
       '@smithy/signature-v4': '>=5.4.0 <6'
-      ws: ^8.18.0
+      ws: 8.23.1
       zod: 4.6.7
     peerDependenciesMeta:
       '@aws-sdk/credential-provider-node':
@@ -5388,18 +5390,6 @@ packages:
 
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
-
-  ws@8.21.3:
-    resolution: {integrity: sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
 
   xml-name-validator@5.0.0:
     resolution: {integrity: sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==}
@@ -9457,9 +9447,8 @@ snapshots:
     dependencies:
       wrappy: 1.0.2
 
-  openai@7.5.0(ws@8.21.3)(zod@4.6.7):
+  openai@7.5.0(zod@4.6.7):
     optionalDependencies:
-      ws: 8.21.3
       zod: 4.6.7
 
   openapi-fetch@0.17.0:
@@ -10690,9 +10679,6 @@ snapshots:
       workbox-core: 7.4.1
 
   wrappy@1.0.2: {}
-
-  ws@8.21.3:
-    optional: true
 
   xml-name-validator@5.0.0: {}
 

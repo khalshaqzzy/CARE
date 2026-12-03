@@ -181,3 +181,13 @@ All three Alpine runtimes now pin `libcrypto3=3.5.9-r2` and `libssl3=3.5.9-r2`;
 every other pin is unchanged and still matches the current v3.24 index. The
 pinned `apk add` lines were run on the pinned nginx and Postgres bases and
 install 3.5.9-r2. The hosted container and Trivy gates remain the release checks.
+
+## 3 December 2026: OpenSSL 3.5.10-r0
+
+Alpine v3.24 published `libcrypto3`/`libssl3` 3.5.10-r0 and removed 3.5.9-r2,
+so the pinned `apk add` failed again in both nginx runtimes and the Postgres
+runtime ("unable to select packages"). All three Alpine runtimes now pin
+`libcrypto3=3.5.10-r0` and `libssl3=3.5.10-r0`. Every other pin was compared
+with the current v3.24 `x86_64` index and still matches. The pinned `apk add`
+lines were run on the pinned nginx and Postgres bases and install 3.5.10-r0;
+Hadolint passes. The hosted container and Trivy gates remain the release checks.

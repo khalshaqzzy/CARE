@@ -12,12 +12,19 @@
 - Docs: ADR-0087 (new), ADR-0047 addendum, rules.md hosted contract, PRD §26.7 and the CI checklist, releaseExecutionChecklist, deploymentGuide §6, implementationPhases.
 - Not changed: CI scope (no path skips). Estimated usage is ~45 runner minutes per CI run plus ~22 per staging deploy, about 52 runs in November, against 3,000 included minutes on Pro.
 
+**Unrelated gate fixes on the same branch.** The first PR run failed for reasons that also block `staging`:
+
+- `Dependency security`: new High advisory in `ws` (GHSA-37g9-w4hg-h9qr) via `openai`. `pnpm-workspace.yaml` overrides `ws@^8.0.0` to `8.23.1` (ADR-0045 addendum of 3 December). Audit: 0 High/Critical.
+- `Production containers and routing`: Alpine v3.24 replaced OpenSSL 3.5.9-r2 with 3.5.10-r0. Both web Dockerfiles and `deploy/postgres/Dockerfile` now pin 3.5.10-r0 (ADR-0041 addendum of 3 December). Every other apk pin still matches the index.
+
 **Checks (local, macOS):**
 
 - Actionlint 1.7.7 (pinned image): clean.
 - `pnpm test:validation`: 10/10 pass.
 - Prettier on changed files; Gitleaks directory and commit scans.
-- Not run locally: application, browser and container jobs (no application, Docker or deployment-script change); hosted CI covers them.
+- Pinned `apk add` lines install 3.5.10-r0 on the pinned nginx and Postgres bases; Hadolint is clean.
+- API typecheck passes and 176/176 API unit tests pass; `pnpm install --frozen-lockfile` is clean.
+- Not run locally: browser, integration and full container jobs; hosted CI covers them.
 
 **Next:** merge the PR to `staging` once CI is green (the `Release candidate gate` must pass without `codeql`), then promote to `main`. The owner then switches the repository to private in Settings → General → Danger Zone. After the switch, watch the first staging push to confirm that the deploy job still reads the `staging` environment secrets, and keep an eye on Actions minutes in Billing.
 
