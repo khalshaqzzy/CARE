@@ -339,3 +339,15 @@ The product owner wants every missed level to stay responsible.
   - Tahap penanganan shows a missed level as `LATE` ("Terlambat").
   - The miss still counts against that level through the escalation event's `previousHolders`.
   - The Voice stays in Butuh Tindakan Saya for every holder until someone processes it.
+
+## Amendment: a late Manager can still hand over (3 December 2026)
+
+**Context.** Handover was allowed only at the Manager tier. When the route Manager missed the window and the Voice moved to the Deputy/Division Heads, that Manager could no longer send a wrongly routed Voice to the right department, although they still hold it beside the Division.
+
+**Decision.**
+
+- The route Manager keeps Handover at the Division tier while they still hold the Voice (`tierHolderIds`) and nobody processed it or was assigned. Terbuka and Direspon both qualify, also after a Division Head answered.
+- A Manager who raised the Voice by hand (Naikkan) no longer holds it, so they do not get Handover. Below the Manager (Group Leader, Section Head) Handover is still not available.
+- The destination starts afresh: a tiered category restarts at its Manager with a full window, a classic category clears the tier. The old chain (`tierLowerHolderIds`, `tierParticipantIds`) is cleared, so the late Manager and the Division Heads no longer hold or follow it.
+- The miss still counts against the late Manager through the escalation event.
+- Code: `computeAvailableActions` (`canHandover`) and `VoicesService.handoverAllowed`.
