@@ -1602,3 +1602,14 @@ category and date-range filters; migrated Voices move to a new Voice Migrasi pag
 reporting home. ADR-0082 records the decision; PRD §11.5 and the new §46 are updated.
 Phase 13 remains the only `in_progress` phase; no hosted delivery is claimed. Checks are
 in sessionHandoff.md.
+
+## Private repository hosted checks — 3 December 2026
+
+Implemented on `ci/private-repository-checks` (from `origin/staging` 93c41df). The
+repository is moving to private visibility on GitHub Pro. CodeQL and PR dependency
+review need GitHub Advanced Security there and were removed from `ci.yml`, together
+with the `codeql` release-gate dependency and `security-events: write`. Gitleaks,
+`pnpm audit`, Trivy and all other gates stay required; the `staging` Environment keeps
+the deployment secrets. ADR-0087 records the decision; ADR-0047, rules.md, PRD §26.7
+and the release checklist are reconciled. No phase status changes. Checks are in
+sessionHandoff.md.

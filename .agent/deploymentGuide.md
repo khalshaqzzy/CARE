@@ -166,6 +166,11 @@ test "$(stat -c '%u' /opt/care/staging/shared/postgres-data)" = 70
 
 ## 6. GitHub Environment
 
+Repository CARE bersifat private. Environment, environment secrets, dan deployment
+branches pada repository private membutuhkan GitHub Pro (atau Team/Enterprise). Bila
+akun turun ke GitHub Free, secret di bawah harus dipindah ke repository secrets dan
+`environment:` dihapus dari workflow deploy dan rehearsal (ADR-0087).
+
 Di repository GitHub buka **Settings → Environments**, lalu buat environment bernama tepat
 `staging`.
 

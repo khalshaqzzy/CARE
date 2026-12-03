@@ -233,6 +233,22 @@ test('application test environment cannot override production Compose fixtures',
   assert.doesNotMatch(containers, / {6}(RELEASE_SHA|DATABASE_URL|NODE_ENV):/);
 });
 
+test('hosted workflows run on a private repository without GitHub Advanced Security', () => {
+  for (const file of [
+    '.github/workflows/ci.yml',
+    '.github/workflows/deploy-reusable.yml',
+    '.github/workflows/rehearse-staging.yml',
+  ]) {
+    const workflow = readFileSync(file, 'utf8');
+    assert.doesNotMatch(workflow, /github\/codeql-action|upload-sarif/, `${file}: code scanning`);
+    assert.doesNotMatch(workflow, /dependency-review-action/, `${file}: dependency review`);
+    assert.doesNotMatch(workflow, /security-events:/, `${file}: security-events permission`);
+  }
+  const gate = readFileSync('.github/workflows/ci.yml', 'utf8').split('\n  release-gate:\n')[1];
+  for (const job of ['secrets', 'dependency-security', 'containers', 'deployment-quality'])
+    assert.match(gate, new RegExp(`\\b${job},`), `release gate must still require ${job}`);
+});
+
 test('hosted merge command enforces the shared complete capture inventory', async () => {
   const root = await mkdtemp(join(tmpdir(), 'care-merge-contract-'));
   try {

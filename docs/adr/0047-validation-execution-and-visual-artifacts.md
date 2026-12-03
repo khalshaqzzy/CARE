@@ -219,7 +219,8 @@ another aggregate quality job:
    scan. Collect all results and retain cleanup under failure. Avoid downloading
    one vulnerability DB concurrently into a shared writable cache.
 9. Keep CodeQL, secret scanning, dependency review/audit and deployment-script
-   quality as independent required branches.
+   quality as independent required branches. (Superseded in part by ADR-0087:
+   CodeQL and dependency review were removed when the repository became private.)
 10. Keep the stable `Release candidate gate` check, explicitly requiring every new
     branch/matrix result. Cancellation, failure or unexpected skip cannot pass.
     Report upload uses failure-safe conditions; test jobs are not silently skipped.
@@ -343,3 +344,15 @@ match discovered visual tests; an additional regression executes the real merge
 CLI against complete and incomplete inventories. Strict completeness, duplicate,
 SHA and image validation remain intact. The correction changes report validation
 only and does not require regenerating screenshots or rerunning application code.
+
+## Private repository hosted checks — 3 December 2026
+
+The repository became private on a personal GitHub Pro account. CodeQL code
+scanning and `actions/dependency-review-action` need GitHub Advanced Security on
+private repositories, so the `codeql` job, its release-gate dependency, the
+workflow-level `security-events: write` permission and the pull-request dependency
+review step were removed. `Dependency security` keeps the full `pnpm audit` on every
+event. Gitleaks, Trivy, deployment quality, every application/browser/migration job
+and the full-coverage, no-path-skip contract are unchanged. A validation regression
+test keeps Advanced Security-dependent steps out of the hosted workflows. ADR-0087
+records the decision, alternatives and the Actions-minutes consequence.

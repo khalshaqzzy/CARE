@@ -1529,12 +1529,13 @@ Accepted formats: JPEG, PNG, WebP. SVG, GIF, HEIC, PDF, Office, archive, executa
 CI wajib mencakup:
 
 - Gitleaks directory scan termasuk uncommitted pada local parity dan commit scan setelah commit;
-- dependency review dan package audit;
-- CodeQL JavaScript/TypeScript;
+- package audit (`pnpm audit --audit-level high`);
 - Trivy filesystem dan seluruh runtime image untuk High/Critical;
 - actionlint, ShellCheck, Hadolint;
 - lockfile/frozen clean install;
 - targeted security negative tests.
+
+Repository bersifat private (ADR-0087): CodeQL dan dependency review tidak dijalankan karena membutuhkan GitHub Advanced Security.
 
 ---
 
@@ -1728,7 +1729,7 @@ Repository rule menetapkan commit default hanya ke `staging` kecuali branch lain
 - destructive migration detection;
 - Playwright responsive/browser E2E;
 - deployment script tests/rehearsal;
-- Gitleaks, dependency review/audit, CodeQL, Trivy;
+- Gitleaks, dependency audit, Trivy;
 - actionlint, ShellCheck, Hadolint, `bash -n`;
 - `git diff --check`.
 
