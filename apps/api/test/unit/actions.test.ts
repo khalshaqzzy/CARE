@@ -100,6 +100,34 @@ describe('computeAvailableActions', () => {
     expect(computeAvailableActions(actor(['MANAGER'], 'owner'), atDivision)).toEqual([]);
   });
 
+  it('keeps Handover for a Manager whose window passed to the Division', () => {
+    const late = voice({
+      tierLevel: 'DIVISION',
+      tierPath: ['MANAGER', 'DIVISION'],
+      tierHolderIds: ['owner', 'ddh', 'dh'],
+      tierLowerHolderIds: ['owner'],
+    });
+    expect(computeAvailableActions(actor(['MANAGER'], 'owner'), late)).toContain('HANDOVER');
+    expect(
+      computeAvailableActions(actor(['MANAGER'], 'owner'), {
+        ...late,
+        status: 'RESPONDED' as VoiceStatus,
+      }),
+    ).toContain('HANDOVER');
+    // The Division Heads beside it do not hand it over, and an assignment ends it.
+    expect(computeAvailableActions(actor(['DIVISION_LEADERSHIP'], 'dh'), late)).not.toContain(
+      'HANDOVER',
+    );
+    expect(
+      computeAvailableActions(actor(['MANAGER'], 'owner'), { ...late, currentHandlerId: 'pic' }),
+    ).not.toContain('HANDOVER');
+    // Still not before the Voice reaches the Manager.
+    const atSection = voice({ tierLevel: 'SECTION_HEAD', tierHolderIds: ['head'] });
+    expect(computeAvailableActions(actor(['MANAGER'], 'owner'), atSection)).not.toContain(
+      'HANDOVER',
+    );
+  });
+
   it('offers Naikkan to the newest tier while a later level exists and nobody is assigned', () => {
     const tiered = (overrides: Partial<ActionableVoice> = {}) =>
       voice({

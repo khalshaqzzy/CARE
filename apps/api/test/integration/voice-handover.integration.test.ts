@@ -669,6 +669,75 @@ describe('Manager Voice handover', () => {
     expect(await work(managerC)).toBe(0);
   });
 
+  it('lets a Manager whose window passed to the Division still hand the Voice over', async () => {
+    const late = await prisma.voice.create({
+      data: {
+        displayId: 'CARE-202609-990006',
+        reporterId: reporter.accountId,
+        visibility: VoiceVisibility.GENERAL,
+        area: 'KARAWANG_1',
+        reporterOrganizationUnitId: reporterUnitId,
+        reporterNoRegSnapshot: '104',
+        reporterNameSnapshot: 'Reporter Handover',
+        reporterDivisionSnapshot: 'Production',
+        reporterDepartmentSnapshot: 'Production Control',
+        locationDetail: 'Gudang',
+        title: 'Late Manager fixture',
+        detail: 'Salah departemen, Manager terlambat',
+        categoryKey: 'ASSEMBLY_HANDOVER',
+        categoryId: categoryAId,
+        categoryNameSnapshot: 'Assembly',
+        currentCategoryKey: 'ASSEMBLY_HANDOVER',
+        currentCategoryId: categoryAId,
+        currentCategoryNameSnapshot: 'Assembly',
+        severity: Severity.MEDIUM,
+        routeOwnerId: managerA.accountId,
+        routeMappingId: routeAId,
+        handlerType: HandlerType.MANAGER,
+        status: VoiceStatus.OPEN,
+        anonymousAlias: 'R-LATE',
+        // The Manager missed the window: the Division joined beside them.
+        tierLevel: 'DIVISION',
+        tierPath: ['MANAGER', 'DIVISION'],
+        tierHolderIds: [managerC.accountId],
+        tierLowerHolderIds: [],
+        tierParticipantIds: [managerC.accountId],
+        tierDueKind: 'RESPOND',
+      },
+    });
+    // Not while the Manager no longer holds it (they raised it by hand).
+    await expect(voices.handoverOptions(managerA, late.id)).rejects.toMatchObject({
+      code: 'HANDOVER_INVALID_STATE',
+    });
+    await prisma.voice.update({
+      where: { id: late.id },
+      data: {
+        tierHolderIds: [managerA.accountId, managerC.accountId],
+        tierLowerHolderIds: [managerA.accountId],
+      },
+    });
+    expect((await voices.detail(managerA, late.id)).availableActions).toContain('HANDOVER');
+    await voices.handover(
+      managerA,
+      late.id,
+      { targetCategoryId: categoryBId, detail: 'Bukan Assembly', expectedVersion: 1 },
+      'handover-late-manager',
+    );
+    // The destination starts afresh; the old chain no longer holds it.
+    expect(await prisma.voice.findUniqueOrThrow({ where: { id: late.id } })).toMatchObject({
+      status: VoiceStatus.RESPONDED,
+      routeOwnerId: managerB.accountId,
+      tierLevel: null,
+      tierHolderIds: [],
+      tierLowerHolderIds: [],
+      tierParticipantIds: [],
+    });
+    const work = (actor: Principal) =>
+      prisma.voice.count({ where: { AND: [{ id: late.id }, policy.workItemScope(actor)] } });
+    expect(await work(managerB)).toBe(1);
+    expect(await work(managerC)).toBe(0);
+  });
+
   it('lists handed-over Voices for CARE Admin and turns one into a category Example', async () => {
     const categories = new CategoriesService(prisma as never);
     const stored = await prisma.voice.findUniqueOrThrow({ where: { id: voiceId } });

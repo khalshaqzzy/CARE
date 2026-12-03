@@ -1,5 +1,18 @@
 # CARE Session Handoff
 
+## Handover after a late Manager — 3 December 2026
+
+**Problem:** a structural Voice whose Manager missed the window moved to the Deputy/Division Heads, and the Manager then lost Handover. A wrongly routed Voice could not be sent to the right department by the Manager responsible for it.
+
+**Change (`feat/handover-after-escalation`, from `staging` `466e981`, ADR-0059 amendment of 3 December):**
+
+- `canHandover` (`apps/api/src/voices/actions.ts`) and `handoverAllowed` (`voices.service.ts`) allow the Division tier when the actor is the route Manager and still in `tierHolderIds`. Still only before Proses/assignment; still not below the Manager; not after a manual Naikkan.
+- Handover now clears `tierLowerHolderIds` and `tierParticipantIds`; the destination restarts at its Manager (tiered) or without a tier (classic), with a full window, as before.
+
+**Checks (local, Windows):** API unit 172 passed; integration `voice-handover`, `tiered-routing-foundation`, `voice-lifecycle` pass. Full integration: 208/209, the one failure (`exposes seeded defaults and edits the working calendar`) also fails on clean staging locally. `tsc`, ESLint and Prettier clean on changed files. Playwright not run (no UI change; the button follows `availableActions`).
+
+**Next:** PR to `staging`, wait for green CI, merge, confirm `/ready` `releaseSha`.
+
 ## Private repository: remove checks that need GitHub Advanced Security — 3 December 2026
 
 **Goal:** the repository is about to become private (personal account, GitHub Pro). Hosted checks that only work on public repositories must not block the release gate.

@@ -150,12 +150,16 @@ export function computeAvailableActions(actor: ActionActor, voice: ActionableVoi
       : isRouteOwner || isHandler);
   // Only the route Manager hands a General Voice sideways, and only until
   // someone processes or is assigned it; a handover counts as the response.
+  // A Manager whose window passed still holds the Voice beside the Division
+  // and may still hand it over (it restarts at the destination Manager).
   const canHandover =
     !isPrivate &&
     actor.capabilities.includes('MANAGER') &&
     isRouteOwner &&
     !voice.currentHandlerId &&
-    (!voice.tierLevel || voice.tierLevel === 'MANAGER');
+    (!voice.tierLevel ||
+      voice.tierLevel === 'MANAGER' ||
+      (voice.tierLevel === 'DIVISION' && isMe(voice.routeOwnerId)));
   const actions: string[] = [];
   if (canOperate) {
     // Severity stays editable, with a reason, until someone processes the Voice.

@@ -2325,7 +2325,10 @@ export class VoicesService {
           },
         });
         if (!voice || voice.routeOwnerId !== actor.accountId) throw forbiddenAsNotFound();
-        if (voice.visibility !== VoiceVisibility.GENERAL || !this.handoverAllowed(voice))
+        if (
+          voice.visibility !== VoiceVisibility.GENERAL ||
+          !this.handoverAllowed(voice, actor.accountId)
+        )
           throw conflict('HANDOVER_INVALID_STATE', HANDOVER_INVALID_STATE_MESSAGE);
         if (voice.version !== data.expectedVersion)
           throw conflict('VERSION_CONFLICT', 'Voice version changed');
@@ -2393,6 +2396,10 @@ export class VoicesService {
             currentHandlerId: null,
             handlerType: HandlerType.MANAGER,
             status: VoiceStatus.RESPONDED,
+            // The old route's chain (a late Manager, the Division beside it)
+            // stays behind; the destination starts its own.
+            tierLowerHolderIds: [],
+            tierParticipantIds: [],
             // A tiered destination continues from its Manager upward.
             ...(destination.category.tiered
               ? {
@@ -5834,21 +5841,31 @@ export class VoicesService {
       },
     });
     if (!voice) throw forbiddenAsNotFound();
-    if (!this.handoverAllowed(voice))
+    if (!this.handoverAllowed(voice, actor.accountId))
       throw conflict('HANDOVER_INVALID_STATE', HANDOVER_INVALID_STATE_MESSAGE);
     return voice;
   }
 
-  /** Handover stays available until someone processes or is assigned the Voice. */
-  private handoverAllowed(voice: {
-    status: VoiceStatus;
-    currentHandlerId: string | null;
-    tierLevel?: TierLevel | null;
-  }) {
+  /**
+   * Handover stays available until someone processes or is assigned the Voice.
+   * A Manager whose window passed still holds it beside the Division, so the
+   * handover stays theirs to make; below the Manager it is not theirs yet.
+   */
+  private handoverAllowed(
+    voice: {
+      status: VoiceStatus;
+      currentHandlerId: string | null;
+      tierLevel?: TierLevel | null;
+      tierHolderIds?: string[];
+    },
+    actorId: string,
+  ) {
     return (
       (voice.status === VoiceStatus.OPEN || voice.status === VoiceStatus.RESPONDED) &&
       voice.currentHandlerId === null &&
-      (!voice.tierLevel || voice.tierLevel === TierLevel.MANAGER)
+      (!voice.tierLevel ||
+        voice.tierLevel === TierLevel.MANAGER ||
+        (voice.tierLevel === TierLevel.DIVISION && (voice.tierHolderIds ?? []).includes(actorId)))
     );
   }
 
