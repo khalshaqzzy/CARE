@@ -1,5 +1,20 @@
 # CARE Session Handoff
 
+## First login needs the birth date — 7 December 2026
+
+**Problem:** a never-activated Workforce account opened a session with only its No. Reg (`login/start`, or `login` with the default password).
+
+**Change (`feat/first-login-birthdate`, from `origin/staging` c3d368e, ADR-0088):**
+
+- API: `login/start` takes an optional `birthDate`; while the account is on its default password it answers `BIRTH_DATE_REQUIRED`, `ADMIN_REQUIRED` (no birth date on file) or 400 `FIRST_LOGIN_VERIFICATION_FAILED`; `login` with the default password answers 400 `FIRST_LOGIN_REQUIRED`. 5 birth-date guesses per account per 15 minutes.
+- Admin reset of a Workforce account opens a single-use 30-minute No. Reg-only window (`UserAccount.firstLoginWindowUntil`, migration `20261205090000_first_login_birth_date`). Audit summary records `verification`.
+- PWA: login shows the birth-date step (shared `BirthDateFields`, also used by Lupa password) or an "Aktivasi belum tersedia" alert. Admin reset copy mentions the 30 minutes.
+- Accounts that already set a password are unchanged.
+
+**Checks (local, Windows):** typecheck all packages; API unit 177, integration/security 227/228 (one transaction-budget flake in org routing passes alone); web-voice 166, frontend-core 16, ui 26, web-admin 2; Playwright `auth-recovery` 15/15, a11y/journeys/consent 102/102, fullstack 6/6; validation inventory 511.
+
+**Next:** PR to `staging`; after deploy, owner checks how many never-activated accounts have no birth date (they need an Admin reset). Follow-up: email OTP on first login and recovery (design of 17 November).
+
 ## Handover after a late Manager — 3 December 2026
 
 **Problem:** a structural Voice whose Manager missed the window moved to the Deputy/Division Heads, and the Manager then lost Handover. A wrongly routed Voice could not be sent to the right department by the Manager responsible for it.

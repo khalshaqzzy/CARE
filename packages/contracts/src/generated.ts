@@ -3060,7 +3060,7 @@ export interface components {
         };
         LoginStartResponse: {
             /** @enum {string} */
-            next: "PASSWORD_REQUIRED";
+            next: "PASSWORD_REQUIRED" | "BIRTH_DATE_REQUIRED" | "ADMIN_REQUIRED";
         } | {
             /** @enum {string} */
             next: "CHANGE_PASSWORD";
@@ -5842,6 +5842,8 @@ export interface operations {
             content: {
                 "application/json": {
                     noReg: string;
+                    /** Format: date */
+                    birthDate?: string;
                 };
             };
         };

@@ -70,7 +70,7 @@ The canonical contract is [OpenAPI](../apps/api/openapi.json), and the generated
 
 The organization upload is a full authoritative monthly snapshot and accepts `.xlsx` or UTF-8 `.csv`, up to 10 MB and 10,000 data rows. Both formats require the same seven exact headers. XLSX additionally requires sheet `MFG + QD` and plain-string cells; CSV supports standard quoted fields and UTF-8 BOM while preserving every value, including leading-zero `Noreg`, as text. Confirm returns `202`, the worker re-parses the checksum-bound file in its original format, and the final organization/account/session/route/issue mutation commits atomically. Missing employees are deactivated or retained as legacy handlers only for active Voice objects. Department Heads create automatic department routes; Admin remediates named units without a head, the one global special PIC, and three independent Union slots.
 
-For local development, preview and confirm `local-data/organization.xlsx`, then apply the synthetic global PIC and three Union slots described by `local-data/admin-remediation.json`. Workforce and Union temporary passwords equal their username and require change on first login.
+For local development, preview and confirm `local-data/organization.xlsx`, then apply the synthetic global PIC and three Union slots described by `local-data/admin-remediation.json`. Workforce and Union temporary passwords equal their username and require change on first login. A Workforce account still on its default password signs in the first time with No. Reg and the birth date on file, or with the No. Reg alone within 30 minutes of an Admin reset (ADR-0088).
 
 Run `pnpm maintenance:reconcile` for a non-mutating storage/database reconciliation report. Use `pnpm maintenance:reconcile -- --execute` only from an approved maintenance window to expire stale imports/drafts and remove detectable orphan files.
 
@@ -94,6 +94,8 @@ Run `pnpm maintenance:reconcile` for a non-mutating storage/database reconciliat
 | `CATEGORY_EXAMPLES_FULL`           | Target category already has 50 Examples.                  |
 | `MEDIA_INVALID`                    | File type, size, signature, or decoded image is invalid.  |
 | `PUSH_ENDPOINT_NOT_ALLOWED`        | Push endpoint host is outside `PUSH_ENDPOINT_HOSTS`.      |
+| `FIRST_LOGIN_REQUIRED`             | First login must use No. Reg and birth date (ADR-0088).   |
+| `FIRST_LOGIN_VERIFICATION_FAILED`  | Birth date does not match the employee record.            |
 
 ## Web Push subscription semantics
 

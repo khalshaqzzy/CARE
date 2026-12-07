@@ -16,10 +16,10 @@ async function csrf(cookies: string[]) {
     await request(app.getHttpServer()).get('/api/v1/auth/csrf').set('Cookie', cookies).expect(200)
   ).body.token as string;
 }
-async function start(identifier = noReg) {
+async function start(identifier = noReg, birthDate: string | null = dob) {
   return request(app.getHttpServer())
     .post('/api/v1/auth/login/start')
-    .send({ noReg: identifier })
+    .send(birthDate === null ? { noReg: identifier } : { noReg: identifier, birthDate })
     .expect(201);
 }
 describe('Registration-first authentication and recovery', () => {
@@ -52,6 +52,7 @@ describe('Registration-first authentication and recovery', () => {
         passwordHash: await hash(username),
         accountKind: kind,
         passwordChangeRequired: true,
+        firstLoginWindowUntil: null,
         status: 'ACTIVE' as const,
         employeeId: employee?.id ?? null,
       };
@@ -112,6 +113,75 @@ describe('Registration-first authentication and recovery', () => {
     expect((await start()).body).toEqual({ next: 'PASSWORD_REQUIRED' });
     const account = await db.userAccount.findUniqueOrThrow({ where: { username: noReg } });
     expect(await verify(account.passwordHash, 'changed-secret')).toBe(true);
+  });
+  it('never opens a session from the No. Reg alone: the birth date on file is required (ADR-0088)', async () => {
+    const sessionsBefore = await db.session.count({ where: { account: { username: noReg } } });
+    const bare = await start(noReg, null);
+    expect(bare.body).toEqual({ next: 'BIRTH_DATE_REQUIRED' });
+    expect(bare.headers['set-cookie']).toBeUndefined();
+    const wrong = await request(app.getHttpServer())
+      .post('/api/v1/auth/login/start')
+      .send({ noReg, birthDate: '1990-03-01' })
+      .expect(400);
+    expect(wrong.body.code).toBe('FIRST_LOGIN_VERIFICATION_FAILED');
+    expect(wrong.headers['set-cookie']).toBeUndefined();
+    for (const birthDate of ['28-02-1990', '1990-02-30', '2999-01-01', 19900228])
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login/start')
+        .send({ noReg, birthDate })
+        .expect(400);
+    // The default password is the public No. Reg, so password login refuses it too.
+    const viaPassword = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ username: noReg, password: noReg })
+      .expect(400);
+    expect(viaPassword.body.code).toBe('FIRST_LOGIN_REQUIRED');
+    expect(viaPassword.headers['set-cookie']).toBeUndefined();
+    expect(await db.session.count({ where: { account: { username: noReg } } })).toBe(sessionsBefore);
+    const ok = await start();
+    expect(ok.body.next).toBe('CHANGE_PASSWORD');
+    const audit = await db.auditEvent.findFirstOrThrow({
+      where: { action: 'USER_LOGIN', result: 'SUCCESS', resourceId: ok.body.session.account.id },
+      orderBy: { occurredAt: 'desc' },
+    });
+    expect(audit.summary).toMatchObject({ method: 'DEFAULT_PASSWORD', verification: 'BIRTH_DATE' });
+  });
+  it('limits birth-date guesses to 5 per account per 15 minutes', async () => {
+    for (let i = 0; i < 5; i += 1)
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login/start')
+        .send({ noReg, birthDate: `1980-01-0${i + 1}` })
+        .expect(400);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login/start')
+      .send({ noReg, birthDate: dob })
+      .expect(429);
+  });
+  it('sends accounts without a birth date to Admin; an Admin reset window allows the No. Reg alone once', async () => {
+    const account = await db.userAccount.findUniqueOrThrow({ where: { username: noReg } });
+    await db.employee.update({ where: { id: account.employeeId! }, data: { birthDate: null } });
+    expect((await start()).body).toEqual({ next: 'ADMIN_REQUIRED' });
+    expect((await start(noReg, null)).body).toEqual({ next: 'ADMIN_REQUIRED' });
+    await db.userAccount.update({
+      where: { username: noReg },
+      data: { firstLoginWindowUntil: new Date(Date.now() - 1_000) },
+    });
+    expect((await start(noReg, null)).body).toEqual({ next: 'ADMIN_REQUIRED' });
+    await db.userAccount.update({
+      where: { username: noReg },
+      data: { firstLoginWindowUntil: new Date(Date.now() + 60_000) },
+    });
+    const opened = await start(noReg, null);
+    expect(opened.body.next).toBe('CHANGE_PASSWORD');
+    const after = await db.userAccount.findUniqueOrThrow({ where: { username: noReg } });
+    expect(after.firstLoginWindowUntil).toBeNull();
+    expect(after.version).toBe(account.version);
+    expect((await start(noReg, null)).body).toEqual({ next: 'ADMIN_REQUIRED' });
+    const audit = await db.auditEvent.findFirstOrThrow({
+      where: { action: 'USER_LOGIN', result: 'SUCCESS', resourceId: account.id },
+      orderBy: { occurredAt: 'desc' },
+    });
+    expect(audit.summary).toMatchObject({ verification: 'ADMIN_WINDOW' });
   });
   it('requires Union passwords, accepts TM casing and denies Admin and inactive identifiers', async () => {
     const union = await start('recovery-union');

@@ -2093,7 +2093,12 @@ const schemas: Record<string, any> = {
         type: 'object',
         required: ['next'],
         additionalProperties: false,
-        properties: { next: { type: 'string', enum: ['PASSWORD_REQUIRED'] } },
+        properties: {
+          next: {
+            type: 'string',
+            enum: ['PASSWORD_REQUIRED', 'BIRTH_DATE_REQUIRED', 'ADMIN_REQUIRED'],
+          },
+        },
       },
       {
         type: 'object',

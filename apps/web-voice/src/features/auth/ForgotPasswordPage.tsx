@@ -1,28 +1,17 @@
 import { useAuth } from '@care/frontend-core';
-import { Alert, Button, Card, Input, NativeSelect, Stack } from '@care/ui';
-import { ArrowLeft, ArrowRight, CalendarDays, LockKeyhole, Shield, UserRound } from 'lucide-react';
+import { Alert, Button, Card, Input, Stack } from '@care/ui';
+import { ArrowLeft, ArrowRight, LockKeyhole, Shield, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthReveal } from './AuthReveal';
-import { daysInMonth, keepDay } from './birth-date';
+import {
+  BirthDateFields,
+  birthDateIso,
+  emptyBirthDate,
+  type BirthDateValue,
+} from './BirthDateFields';
 import { authFailureMessage } from './messages';
-
-const months = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-const pad = (value: number) => String(value).padStart(2, '0');
 
 export function ForgotPasswordPage() {
   const { transport, clearAfterReset } = useAuth();
@@ -30,9 +19,7 @@ export function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [noReg, setNoReg] = useState((location.state as { noReg?: string } | null)?.noReg ?? '');
   const [eligible, setEligible] = useState<boolean | null>(null);
-  const [day, setDay] = useState('');
-  const [month, setMonth] = useState('');
-  const [year, setYear] = useState('');
+  const [birthDate, setBirthDate] = useState<BirthDateValue>(emptyBirthDate);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const identifierRef = useRef<HTMLInputElement>(null);
@@ -43,8 +30,6 @@ export function ForgotPasswordPage() {
     },
     [],
   );
-  const currentYear = new Date().getFullYear();
-  const days = daysInMonth(month, year);
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError('');
@@ -56,13 +41,8 @@ export function ForgotPasswordPage() {
         if (version.current === requestVersion) setEligible(result.eligible);
         return;
       }
-      const date = `${year}-${month}-${day}`;
-      const parsed = new Date(`${date}T00:00:00.000Z`);
-      if (
-        !Number.isFinite(parsed.getTime()) ||
-        parsed.toISOString().slice(0, 10) !== date ||
-        date > new Date().toISOString().slice(0, 10)
-      ) {
+      const date = birthDateIso(birthDate);
+      if (!date) {
         setError('Pilih tanggal lahir yang valid.');
         return;
       }
@@ -82,9 +62,7 @@ export function ForgotPasswordPage() {
     // focus lands; iOS/Safari will not raise the keyboard on a read-only field.
     flushSync(() => {
       setEligible(null);
-      setDay('');
-      setMonth('');
-      setYear('');
+      setBirthDate(emptyBirthDate);
       setError('');
     });
     identifierRef.current?.focus();
@@ -145,72 +123,7 @@ export function ForgotPasswordPage() {
               </Alert>
             ) : null}
             <AuthReveal open={eligible === true}>
-              <fieldset className="auth-birth-date" disabled={pending}>
-                <legend>
-                  <CalendarDays size={18} aria-hidden="true" />
-                  Tanggal lahir
-                </legend>
-                <p>Sesuai data kepegawaian.</p>
-                <div className="auth-date-fields">
-                  <NativeSelect
-                    label="Tanggal"
-                    required
-                    value={day}
-                    onChange={(event) => setDay(event.target.value)}
-                  >
-                    {[
-                      { value: '', label: 'Tanggal' },
-                      ...Array.from({ length: days }, (_, i) => ({
-                        value: pad(i + 1),
-                        label: String(i + 1),
-                      })),
-                    ].map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                  <NativeSelect
-                    label="Bulan"
-                    required
-                    value={month}
-                    onChange={(event) => {
-                      setMonth(event.target.value);
-                      setDay((current) => keepDay(current, event.target.value, year));
-                    }}
-                  >
-                    {[
-                      { value: '', label: 'Bulan' },
-                      ...months.map((label, i) => ({ value: pad(i + 1), label })),
-                    ].map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                  <NativeSelect
-                    label="Tahun"
-                    required
-                    value={year}
-                    onChange={(event) => {
-                      setYear(event.target.value);
-                      setDay((current) => keepDay(current, month, event.target.value));
-                    }}
-                  >
-                    {[
-                      { value: '', label: 'Tahun' },
-                      ...Array.from({ length: currentYear - 1899 }, (_, i) => ({
-                        value: String(currentYear - i),
-                        label: String(currentYear - i),
-                      })),
-                    ].map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </div>
-              </fieldset>
+              <BirthDateFields value={birthDate} onChange={setBirthDate} disabled={pending} />
             </AuthReveal>
             {eligible !== false ? (
               <Button className="auth-submit" type="submit" loading={pending}>

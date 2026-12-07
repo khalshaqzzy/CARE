@@ -29,6 +29,7 @@ const adminKinds = new Set<AccountKind>([AccountKind.CARE_ADMIN, AccountKind.DIV
 
 type LoginAttempt = {
   method: 'PASSWORD' | 'DEFAULT_PASSWORD';
+  verification?: 'BIRTH_DATE' | 'ADMIN_WINDOW';
   ip: string;
   userAgent?: string | undefined;
   correlationId: string;
@@ -64,13 +65,20 @@ export class AuthService {
         !(await verify(account.passwordHash, parsed.data.password))
       )
         return { failedAccountId: account?.id ?? null };
+      // A never-activated employee's default password is the public No. Reg:
+      // they must go through login/start and prove their birth date (ADR-0088).
+      if (await this.firstLoginPending(account)) return { firstLoginAccountId: account.id };
       const created = await this.createSession(tx, account, ip, userAgent);
       await this.recordLogin(tx, created, login);
       return created;
     });
     if ('failedAccountId' in result) {
-      await this.auditLoginFailure(result.failedAccountId, login);
+      await this.auditLoginFailure(result.failedAccountId ?? null, login);
       throw unauthorized();
+    }
+    if ('firstLoginAccountId' in result) {
+      await this.auditLoginFailure(result.firstLoginAccountId ?? null, login);
+      throw badRequest('FIRST_LOGIN_REQUIRED', 'Masuk pertama kali memakai No. Reg dan tanggal lahir.');
     }
     return this.completeLogin(result, response);
   }
@@ -94,11 +102,16 @@ export class AuthService {
     correlationId = 'unknown',
   ) {
     const username = this.identifier(input);
+    const rawBirthDate = (input as { birthDate?: unknown }).birthDate;
+    const birthDate = rawBirthDate === undefined ? undefined : parseBirthDate(rawBirthDate);
+    if (birthDate === null) throw badRequest('VALIDATION_ERROR', 'Pilih tanggal lahir yang valid.');
     await Promise.all([
       this.throttle.consume('login-ip', ip, 50, 15 * 60_000),
       this.throttle.consume('login-account', username, 10, 15 * 60_000),
+      // Birth-date guesses get the same budget as Reset Password.
+      ...(birthDate ? [this.throttle.consume('first-login-account', username, 5, 15 * 60_000)] : []),
     ]);
-    const login = { method: 'DEFAULT_PASSWORD' as const, ip, userAgent, correlationId };
+    const login: LoginAttempt = { method: 'DEFAULT_PASSWORD', ip, userAgent, correlationId };
     const result = await this.prisma.$transaction(async (tx) => {
       const account = await this.lockAccount(tx, username);
       if (
@@ -107,26 +120,46 @@ export class AuthService {
         adminKinds.has(account.accountKind)
       )
         return { failedAccountId: account?.id ?? null };
-      if (
-        account.accountKind !== AccountKind.WORKFORCE ||
-        account.status !== AccountStatus.ACTIVE ||
-        !account.passwordChangeRequired ||
-        !(await this.hasDefaultPassword(account))
-      )
-        return null;
+      if (!(await this.firstLoginPending(account))) return { next: 'PASSWORD_REQUIRED' as const };
+      if (account.firstLoginWindowUntil && account.firstLoginWindowUntil > new Date()) {
+        login.verification = 'ADMIN_WINDOW';
+      } else {
+        const onFile = account.employee?.birthDate?.toISOString().slice(0, 10);
+        if (!onFile) return { next: 'ADMIN_REQUIRED' as const };
+        if (!birthDate) return { next: 'BIRTH_DATE_REQUIRED' as const };
+        if (birthDate !== onFile) return { failedAccountId: account.id, birthDateMismatch: true };
+        login.verification = 'BIRTH_DATE';
+      }
+      // The Admin window is single-use. Raw SQL keeps the account version unchanged.
+      if (account.firstLoginWindowUntil)
+        await tx.$executeRaw`UPDATE "UserAccount" SET "firstLoginWindowUntil" = NULL WHERE "id" = ${account.id}::uuid`;
       const created = await this.createSession(tx, account, ip, userAgent);
       await this.recordLogin(tx, created, login);
       return created;
     });
-    if (result && 'failedAccountId' in result) {
-      await this.auditLoginFailure(result.failedAccountId, login);
+    if ('failedAccountId' in result) {
+      await this.auditLoginFailure(result.failedAccountId ?? null, login);
+      if ('birthDateMismatch' in result)
+        throw badRequest('FIRST_LOGIN_VERIFICATION_FAILED', 'Tanggal lahir tidak sesuai.');
       throw badRequest('LOGIN_IDENTIFIER_INVALID', 'Periksa No. Reg atau username Anda.');
     }
-    if (!result) return { next: 'PASSWORD_REQUIRED' as const };
+    if ('next' in result) return { next: result.next };
     return {
       next: 'CHANGE_PASSWORD' as const,
       session: await this.completeLogin(result, response),
     };
+  }
+
+  /** A workforce account that still carries its imported or Admin-reset default password. */
+  private async firstLoginPending(
+    account: UserAccount & { employee?: { noReg: string } | null },
+  ) {
+    return (
+      account.accountKind === AccountKind.WORKFORCE &&
+      account.status === AccountStatus.ACTIVE &&
+      account.passwordChangeRequired &&
+      (await this.hasDefaultPassword(account))
+    );
   }
 
   private async hasDefaultPassword(account: UserAccount & { employee?: { noReg: string } | null }) {
@@ -179,7 +212,11 @@ export class AuthService {
         result: 'SUCCESS',
         resourceType: 'USER_ACCOUNT',
         resourceId: account.id,
-        summary: { method: login.method, firstLogin: !account.firstLoginAt },
+        summary: {
+          method: login.method,
+          firstLogin: !account.firstLoginAt,
+          ...(login.verification ? { verification: login.verification } : {}),
+        },
         correlationId: login.correlationId,
         ipHash: hmac256(config.AUTH_THROTTLE_SECRET, login.ip),
         userAgent: login.userAgent?.slice(0, 300),
