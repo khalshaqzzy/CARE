@@ -1,5 +1,5 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { OutboxStatus, Prisma, VoiceVisibility } from '@prisma/client';
+import { NotificationType, OutboxStatus, Prisma, VoiceVisibility } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import webpush from 'web-push';
 import { z } from 'zod';
@@ -25,6 +25,12 @@ const subscriptionSchema = z.object({
  */
 const PUSH_FAILURE_LIMIT = 10;
 
+/** Time for Team keeps its own notification list (the TFT tab); CARE's list leaves them out. */
+export const TFT_NOTIFICATION_TYPES: NotificationType[] = [
+  NotificationType.TFT_REMINDER,
+  NotificationType.TFT_REVIEW,
+];
+
 export function pushFailureIsTransient(status: number | undefined): boolean {
   if (status === undefined) return true;
   return status === 429 || status >= 500;
@@ -45,7 +51,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     const take = Math.min(Math.max(limit, 1), 100);
     const cursorId = cursor ? decodeCursor(cursor) : undefined;
     const items = await this.prisma.notification.findMany({
-      where: { recipientId: actor.accountId },
+      where: { recipientId: actor.accountId, type: { notIn: TFT_NOTIFICATION_TYPES } },
       take: take + 1,
       ...(cursorId ? { skip: 1, cursor: { id: cursorId } } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -58,13 +64,17 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   async unread(actor: AuthActor) {
     return {
       count: await this.prisma.notification.count({
-        where: { recipientId: actor.accountId, readAt: null },
+        where: {
+          recipientId: actor.accountId,
+          readAt: null,
+          type: { notIn: TFT_NOTIFICATION_TYPES },
+        },
       }),
     };
   }
   async read(actor: AuthActor, id: string) {
     const result = await this.prisma.notification.updateMany({
-      where: { id, recipientId: actor.accountId },
+      where: { id, recipientId: actor.accountId, type: { notIn: TFT_NOTIFICATION_TYPES } },
       data: { readAt: new Date() },
     });
     if (!result.count) throw forbiddenAsNotFound();
@@ -72,7 +82,11 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
   async readAll(actor: AuthActor) {
     const result = await this.prisma.notification.updateMany({
-      where: { recipientId: actor.accountId, readAt: null },
+      where: {
+        recipientId: actor.accountId,
+        readAt: null,
+        type: { notIn: TFT_NOTIFICATION_TYPES },
+      },
       data: { readAt: new Date() },
     });
     return { updated: result.count };

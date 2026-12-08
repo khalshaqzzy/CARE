@@ -153,6 +153,7 @@ enum AttachmentPurpose {
   VOICE
   CHAT
   CLOSURE_EVIDENCE
+  TFT_PHOTO
 }
 
 enum AttachmentState {
@@ -257,6 +258,10 @@ enum NotificationType {
   CLOSURE_APPROVAL
   CLOSURE_RETURNED
   SECURITY
+  /// Time for Team: H-1 / Hari H / H+1 reporting reminders.
+  TFT_REMINDER
+  /// Time for Team: explanations, assessments and changes that affect them.
+  TFT_REVIEW
 }
 
 enum AdminHandoverStatus {
@@ -911,6 +916,9 @@ model Attachment {
   voiceId    String?           @db.Uuid
   messageId  String?           @db.Uuid
   closureId  String?           @db.Uuid
+  /// Time for Team documentation photo of a sent record, or of a saved draft.
+  tftRecordId String?           @db.Uuid
+  tftDraftId  String?           @db.Uuid
   uploaderId String            @db.Uuid
   purpose    AttachmentPurpose
   state      AttachmentState   @default(STAGED)
@@ -926,8 +934,12 @@ model Attachment {
   voice      Voice?            @relation(fields: [voiceId], references: [id])
   message    Message?          @relation(fields: [messageId], references: [id])
   closure    ClosureCycle?     @relation(fields: [closureId], references: [id])
+  tftRecord   TftRecord?        @relation(fields: [tftRecordId], references: [id])
+  tftDraft    TftDraft?         @relation(fields: [tftDraftId], references: [id], onDelete: SetNull)
 
   @@index([draftId, state])
+  @@index([tftRecordId])
+  @@index([tftDraftId])
   @@index([voiceId, purpose])
   @@index([state, createdAt])
 }
@@ -1408,4 +1420,184 @@ model VoiceHandlingTarget {
   @@unique([voiceId, cycleNumber])
   @@index([overdueNotifiedAt, dueAt])
   @@index([reminderSentAt, dueAt])
+}
+
+// ---------------------------------------------------------------------------
+// Time for Team (TFT). Weekly team activities reported by unit leaders.
+// Units come from CARE's organization: a Department is an OrganizationUnit, a
+// Section is the membership `section` text of that unit (`unitKey` is a stable
+// derived key). Obligations are derived, never stored. Records keep the unit,
+// owner and place labels they were sent with, so organization or catalog
+// changes never rewrite history. Actor ids are plain references (no foreign
+// keys) so CARE's account model stays unchanged.
+
+enum TftActivity {
+  MANAGER_LUNCH
+  CASUAL_TALK
+  JUMAT_BERSIH
+}
+
+enum TftRecordKind {
+  /// An activity that took place, with documentation.
+  REPORT
+  /// "Tidak Ada Kegiatan": why the activity did not take place; Admin assesses it.
+  EXPLANATION
+}
+
+enum TftUnitLevel {
+  DEPARTMENT
+  SECTION
+}
+
+enum TftShift {
+  SIANG
+  MALAM
+}
+
+enum TftAssessmentOutcome {
+  TERLAKSANA
+  TIDAK_TERLAKSANA
+  PENGECUALIAN
+}
+
+enum TftHistoryAction {
+  SUBMITTED
+  EDITED
+  DELETED
+  ASSESSED
+}
+
+model TftRecord {
+  id                     String             @id @default(uuid()) @db.Uuid
+  kind                   TftRecordKind
+  activity               TftActivity
+  unitLevel              TftUnitLevel
+  /// Department: the OrganizationUnit id. Section: "sec_" + hash of unit id and section name.
+  unitKey                String             @db.VarChar(80)
+  organizationUnitId     String             @db.Uuid
+  sectionName            String?            @db.VarChar(200)
+  unitName               String             @db.VarChar(300)
+  divisionName           String             @db.VarChar(200)
+  directorate            String             @db.VarChar(200)
+  organizationSnapshotId String?            @db.Uuid
+  /// Activity date (explanations: the scheduled date), WIB calendar date.
+  activityDate           DateTime           @db.Date
+  /// Monday of the activity date's week; one obligation per unit, activity and week.
+  weekStart              DateTime           @db.Date
+  shift                  TftShift?
+  areaId                 String?            @db.VarChar(40)
+  areaName               String?            @db.VarChar(80)
+  placeId                String?            @db.VarChar(80)
+  placeName              String?            @db.VarChar(120)
+  summary                String             @default("") @db.VarChar(300)
+  showSummary            Boolean            @default(false)
+  /// Explanations only.
+  reason                 String?            @db.VarChar(300)
+  ownerId                String             @db.Uuid
+  ownerName              String             @db.VarChar(200)
+  ownerUnitName          String?            @db.VarChar(300)
+  /// The ORIGINAL submission time; the 24-hour owner window counts from it.
+  submittedAt            DateTime           @default(now())
+  editedAt               DateTime?
+  version                Int                @default(1)
+  deletedAt              DateTime?
+  deletedById            String?            @db.Uuid
+  deletedByName          String?            @db.VarChar(200)
+  deleteReason           String?            @db.VarChar(500)
+  topics                 TftRecordTopic[]
+  history                TftRecordHistory[]
+  assessments            TftAssessment[]
+  attachments            Attachment[]
+
+  @@index([activity, unitKey, weekStart])
+  @@index([kind, deletedAt, activityDate])
+  @@index([ownerId, submittedAt])
+  @@index([submittedAt, id])
+}
+
+model TftTopic {
+  id          String           @id @default(uuid()) @db.Uuid
+  activity    TftActivity
+  name        String           @db.VarChar(50)
+  /// Normalized, case-insensitive name; one entry per name and activity.
+  nameKey     String           @db.VarChar(50)
+  approved    Boolean          @default(false)
+  sortOrder   Int              @default(1000)
+  createdById String?          @db.Uuid
+  createdAt   DateTime         @default(now())
+  records     TftRecordTopic[]
+
+  @@unique([activity, nameKey])
+}
+
+model TftRecordTopic {
+  recordId String    @db.Uuid
+  topicId  String    @db.Uuid
+  position Int
+  record   TftRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  topic    TftTopic  @relation(fields: [topicId], references: [id])
+
+  @@id([recordId, topicId])
+  @@index([topicId])
+}
+
+model TftAssessment {
+  id           String               @id @default(uuid()) @db.Uuid
+  recordId     String               @db.Uuid
+  outcome      TftAssessmentOutcome
+  reason       String               @db.VarChar(300)
+  actorId      String               @db.Uuid
+  actorName    String               @db.VarChar(200)
+  assessedAt   DateTime             @default(now())
+  /// Set when a reassessment, or a unit/date correction, replaces this one.
+  supersededAt DateTime?
+  record       TftRecord            @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([recordId, supersededAt])
+}
+
+model TftRecordHistory {
+  id         String           @id @default(uuid()) @db.Uuid
+  recordId   String           @db.Uuid
+  at         DateTime         @default(now())
+  actorId    String           @db.Uuid
+  actorName  String           @db.VarChar(200)
+  actorAdmin Boolean          @default(false)
+  action     TftHistoryAction
+  /// [{ field, from, to }]
+  changes    Json?
+  previous   String?          @db.VarChar(80)
+  next       String?          @db.VarChar(80)
+  reason     String?          @db.VarChar(500)
+  record     TftRecord        @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([recordId, at])
+}
+
+/// Launch controls, one row (id "default"): whether employees can use Time for Team
+/// and the effective start date (INT-04). Only CARE Admin changes it; each change is
+/// audited as TFT_LAUNCH. Closing keeps every record.
+model TftLaunchSetting {
+  id          String    @id @db.VarChar(40)
+  open        Boolean   @default(false)
+  /// First WIB Monday whose obligations count; null until CARE Admin sets it.
+  startDate   DateTime? @db.Date
+  version     Int       @default(1)
+  updatedById String?   @db.Uuid
+  updatedAt   DateTime  @updatedAt
+}
+
+/// An unsent report or explanation form, per account (survives reload and devices).
+model TftDraft {
+  id          String       @id @default(uuid()) @db.Uuid
+  accountId   String       @db.Uuid
+  key         String       @db.VarChar(120)
+  payload     Json
+  expiresAt   DateTime
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  attachments Attachment[]
+
+  @@unique([accountId, key])
+  @@index([expiresAt])
 }
