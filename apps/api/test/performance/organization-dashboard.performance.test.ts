@@ -3,7 +3,13 @@ import { PrismaClient } from '@prisma/client';
 import { afterAll, expect, it } from 'vitest';
 import { PolicyService } from '../../src/auth/policy.service';
 import { OrganizationDashboard } from '../../src/voices/dashboard';
-const db = new PrismaClient();
+// Prisma's default pool is 2 x CPUs + 1, so on a 2-core runner 50 concurrent
+// dashboard transactions queue past their 5 s maxWait (P2028). Fix the pool at
+// the size this benchmark was calibrated with (4-core runner) so the result
+// measures the queries, not the runner's CPU count.
+const url = new URL(process.env.DATABASE_URL!);
+url.searchParams.set('connection_limit', '9');
+const db = new PrismaClient({ datasourceUrl: url.toString() });
 const policy = new PolicyService(db as never);
 const dashboard = new OrganizationDashboard(db as never);
 afterAll(() => db.$disconnect());
