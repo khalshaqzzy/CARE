@@ -20,6 +20,7 @@ import {
   Building2,
   CircleGauge,
   FileSearch,
+  HeartHandshake,
   LogOut,
   Route as RouteIcon,
   Settings,
@@ -29,7 +30,7 @@ import {
   UserRound,
   UsersRound,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { ImportsPage } from './features/imports/ImportsPage';
@@ -48,6 +49,16 @@ import { SystemSettingsPage } from './features/settings/SystemSettingsPage';
 import { VoiceHubPage } from './features/voices/VoiceHubPage';
 import { useHandoverCount } from './use-handover-count';
 import { useDivisionOverview } from './features/division/DivisionPages';
+import { useTftAdminSummary } from './features/tft/tft-admin-api';
+
+// Time for Team administration loads on demand and only appears while the API
+// has TFT switched on (TFT_ENABLED); otherwise /admin/tft answers 404.
+const TftAdminPage = lazy(() =>
+  import('./features/tft/TftAdminPage').then((module) => ({ default: module.TftAdminPage })),
+);
+const TftRecordPage = lazy(() =>
+  import('./features/tft/TftRecordPage').then((module) => ({ default: module.TftRecordPage })),
+);
 
 export function App() {
   return (
@@ -92,6 +103,22 @@ export function App() {
         />
         <Route path="handovers" element={<Navigate to="/voices?tab=handovers" replace />} />
         <Route path="handovers/:id" element={<AdminHandoverDecisionPage />} />
+        <Route
+          path="tft"
+          element={
+            <Suspense fallback={<RouteLoader />}>
+              <TftAdminPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="tft/records/:id"
+          element={
+            <Suspense fallback={<RouteLoader />}>
+              <TftRecordPage />
+            </Suspense>
+          }
+        />
         <Route path="audit" element={<AuditPage />} />
         <Route path="system" element={<SystemStatusPage />} />
         <Route path="account" element={<AccountPage />} />
@@ -100,7 +127,7 @@ export function App() {
     </Routes>
   );
 }
-const DIVISION_ADMIN_PATHS = ['/', '/voices', '/accounts', '/account'];
+const DIVISION_ADMIN_PATHS = ['/', '/voices', '/accounts', '/account', '/tft'];
 
 /** A Division Admin only has its division home, its Voices and its own account. */
 function DivisionAdminGuard({ children }: { children: ReactElement }) {
@@ -109,7 +136,8 @@ function DivisionAdminGuard({ children }: { children: ReactElement }) {
   if (
     session?.capabilities.includes('DIVISION_ADMIN') &&
     !DIVISION_ADMIN_PATHS.includes(location.pathname) &&
-    !location.pathname.startsWith('/voices/')
+    !location.pathname.startsWith('/voices/') &&
+    !location.pathname.startsWith('/tft/records/')
   )
     return <Navigate to="/" replace />;
   return children;
@@ -353,6 +381,7 @@ const ADMIN_NAV_ROUTES: Record<string, string> = {
   accounts: '/accounts',
   voices: '/voices',
   'voice-migrations': '/voice-migrations',
+  tft: '/tft',
   audit: '/audit',
   system: '/system',
 };
@@ -370,6 +399,7 @@ function navItemFor(path: string) {
     ['/settings', 'settings'],
     ['/union', 'union'],
     ['/accounts', 'accounts'],
+    ['/tft', 'tft'],
     ['/audit', 'audit'],
     ['/system', 'system'],
     ['/account', 'account'],
@@ -383,6 +413,7 @@ function AdminShell() {
   const location = useLocation();
   const division = useDivisionOverview();
   const handoverCount = useHandoverCount();
+  const tft = useTftAdminSummary();
   if (!session) return null;
   const divisionAdmin = session.capabilities.includes('DIVISION_ADMIN');
   const path = location.pathname;
@@ -390,6 +421,7 @@ function AdminShell() {
   const divisionItems = [
     { id: 'voices', label: 'Voice divisi', icon: <FileSearch size={19} /> },
     { id: 'accounts', label: 'Akun divisi', icon: <UsersRound size={19} /> },
+    ...(tft ? [{ id: 'tft', label: 'Time for Team', icon: <HeartHandshake size={19} /> }] : []),
   ];
   const adminItems = [
     { group: 'Ringkasan', id: 'overview', label: 'Overview', icon: <CircleGauge size={19} /> },
@@ -406,6 +438,17 @@ function AdminShell() {
       label: 'Voice Migrasi',
       icon: <ArchiveRestore size={19} />,
     },
+    ...(tft
+      ? [
+          {
+            group: 'Time for Team',
+            id: 'tft',
+            label: 'Time for Team',
+            icon: <HeartHandshake size={19} />,
+            ...(tft.waiting ? { badge: tft.waiting } : {}),
+          },
+        ]
+      : []),
     { group: 'Akun & Akses', id: 'accounts', label: 'Akun', icon: <UsersRound size={19} /> },
     { group: 'Akun & Akses', id: 'union', label: 'Akun Komite', icon: <ShieldCheck size={19} /> },
     {
