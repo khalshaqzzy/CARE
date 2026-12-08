@@ -29,6 +29,7 @@ import {
   type TftReminderStage,
 } from './rules/tft-records';
 import { activityToDb } from './tft-mapping';
+import { TftLaunchService } from './tft-launch.service';
 import { TftOrgService } from './tft-org.service';
 
 export type TftNotificationContent = {
@@ -80,11 +81,13 @@ export class TftNotifyService implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(TftOrgService) private readonly org: TftOrgService,
+    @Inject(TftLaunchService) private readonly launch: TftLaunchService,
   ) {}
 
+  /* The runner always ticks; each run does nothing while Time for Team is closed. */
   onModuleInit() {
     const config = loadConfig();
-    if (!config.TFT_ENABLED || !config.OUTBOX_ENABLED || config.NODE_ENV === 'test') return;
+    if (!config.OUTBOX_ENABLED || config.NODE_ENV === 'test') return;
     this.timer = setInterval(() => void this.runReminders(), REMINDER_INTERVAL_MS).unref();
     setTimeout(() => void this.runReminders(), 5_000).unref();
   }
@@ -211,16 +214,14 @@ export class TftNotifyService implements OnModuleInit, OnModuleDestroy {
   async sendDueReminders(now = new Date()) {
     const today = jakartaToday(now);
     if (now < jakartaInstant(today, TFT_REMINDER_CONFIG.deliveryHour)) return 0;
-    const start = loadConfig().TFT_START_DATE || null;
+    const { open, startDate: start } = await this.launch.state();
+    if (!open || !start) return 0;
     const [model, existedOn] = await Promise.all([this.org.model(), this.org.existence()]);
     const events: ReminderEvent[] = [];
     for (const activity of TFT_ACTIVITIES) {
       const due = TFT_REMINDER_CONFIG.stages
         .map((stage) => ({ stage, scheduled: shiftDays(today, -REMINDER_OFFSET[stage]) }))
-        .filter(
-          ({ scheduled }) =>
-            isScheduledDate(activity.id, scheduled) && (!start || scheduled >= start),
-        );
+        .filter(({ scheduled }) => isScheduledDate(activity.id, scheduled) && scheduled >= start);
       if (!due.length) continue;
       const answered = await this.answeredUnits(
         activity.id,

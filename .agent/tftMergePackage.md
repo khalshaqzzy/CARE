@@ -6,7 +6,7 @@ Prepared 8 December 2026 for Main Developer review, after Product Owner UAT acce
 
 - Worktree `CARE-tft-home-v2`, branch `feat/tft-home-v2`, all changes uncommitted on top of `775d430`.
 - `origin/staging` is now `c3d368e`, 20 commits ahead (PRs #138–#145). The TFT branch has not been brought up to date; §3 is the rehearsal of that merge.
-- TFT ships dark: the API answers 404 on `/api/v1/tft/*` and `/api/v1/admin/tft/*` and starts no TFT timers unless `TFT_ENABLED=true`; the workforce app hides TFT unless built with `VITE_TFT_PREVIEW=true` and `VITE_TFT_DATA=api`; CARE Admin shows the TFT menu only when `/admin/tft/summary` answers.
+- TFT ships closed: the launch setting (migration default) has access Closed and no start date. Employees get 404 on `/api/v1/tft/*` (except `GET /tft/access`), the Home card stays Coming Soon, Division Admin does not see TFT, and no reminders are sent. CARE Admin sees Time for Team to prepare the launch (Peluncuran tab). No build flag or environment variable is involved.
 
 ## 2. Pull requests
 
@@ -39,23 +39,19 @@ Rehearsed in a temporary detached worktree: `origin/staging` (`c3d368e`) plus th
 
 ## 4. Migration and rollback
 
-**Deploy order:** PR 1 deploys with `TFT_ENABLED` unset (false). The migration runs with the normal release; TFT tables stay empty; no behavior change for CARE users (CARE's in-app notification list and unread count leave out the two TFT notification types, of which none exist yet).
+**Deploy order:** PR 1 deploys closed (launch setting default). The migration runs with the normal release; TFT tables stay empty; no behavior change for CARE users (CARE's in-app notification list and unread count leave out the two TFT notification types, of which none exist yet).
 
 **Rollback, by severity:**
 
-1. Switch off: set `TFT_ENABLED=false` (or remove it) and redeploy the API; TFT endpoints answer 404 and the reminder and draft-cleanup timers stop. Data stays.
+1. Close access: CARE Admin > Time for Team > Peluncuran > Tutup akses (no redeploy). Employee endpoints answer 404 and reminders stop; CARE Admin keeps read access. Data stays.
 2. Code revert: revert PR 3, PR 2, PR 1 in reverse order. The migration stays applied (CARE never rolls migrations down); the unused TFT tables and enum values are harmless to CARE code.
 3. Data removal (only if the Product Owner asks, with a backup first): delete TFT rows, then drop the TFT tables and the six `Tft*` types in a new forward migration. `AttachmentPurpose.TFT_PHOTO` and `NotificationType.TFT_REMINDER` / `TFT_REVIEW` cannot be removed from a Postgres enum without rebuilding the type; leave them.
 
-## 5. Release switch (not done, needs approval)
+## 5. Launch (no deploy change)
 
-Turning TFT on in a deployed environment needs shared deploy changes that are outside TFT's scope:
+Launch controls replace the earlier `TFT_ENABLED` / `TFT_START_DATE` variables and build flags (ADR-0087 decision 1), so the deploy allowlist, compose files and workforce build need no TFT changes. `TFT_PAD_DIVISION` keeps its code default.
 
-- `deploy/scripts/validate-runtime-env.sh`: the runtime-env allowlist has no `TFT_ENABLED`, `TFT_START_DATE`, `TFT_PAD_DIVISION`.
-- `deploy/compose/docker-compose.remote.yml`: the API environment does not pass them.
-- `deploy/scripts/render-runtime-env.sh` and `deploy/env/runtime.staging.env.example`: same.
-- Workforce image build: `VITE_TFT_PREVIEW=true` and `VITE_TFT_DATA=api` at build time.
-- `TFT_START_DATE` (INT-04) is still undecided; it must be a Monday.
+To launch, a CARE Admin: sets the start date (a Monday; INT-04, still the Product Owner's decision), then opens access. Both steps ask for confirmation and appear in the Peluncuran history and in Audit (`TFT_LAUNCH`). After launch the start date needs a reason and the phrase `UBAH TANGGAL MULAI` to change.
 
 ## 6. Verification evidence
 
@@ -76,6 +72,6 @@ Local evidence, not production integration. Sign-in, notification delivery, Admi
 ## 7. Open before merge
 
 - Main Developer review of the shared changes (`notifications.service.ts`, `media.service.ts`, `enrich-openapi.ts`, `app.module.ts`, `config.ts`, schema) and of the shared issues in §8b (unguarded CARE timers, 75 incomplete organization rows, no login return path, push badge counting TFT).
-- INT-04 start date; release switch (§5); BL-07 stays unless a new reporting-lock rule is approved.
+- INT-04 start date (set in CARE Admin at launch, §5); BL-07 stays unless a new reporting-lock rule is approved.
 - Create the three branches from staging, apply the rehearsal resolutions, regenerate the contract, commit and open the PRs (needs the user's go-ahead).
 - After UAT: delete the local real-data copies (`.cache/tft-real/`, database `care_tft_real`, scratchpad account lists).

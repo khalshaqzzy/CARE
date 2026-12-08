@@ -133,6 +133,22 @@ CREATE TABLE "TftDraft" (
     CONSTRAINT "TftDraft_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "TftLaunchSetting" (
+    "id" VARCHAR(40) NOT NULL,
+    "open" BOOLEAN NOT NULL DEFAULT false,
+    "startDate" DATE,
+    "version" INTEGER NOT NULL DEFAULT 1,
+    "updatedById" UUID,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "TftLaunchSetting_pkey" PRIMARY KEY ("id")
+);
+
+-- Time for Team ships closed, without a start date, until CARE Admin launches it.
+INSERT INTO "TftLaunchSetting" ("id", "open", "startDate", "version", "updatedAt")
+VALUES ('default', false, NULL, 1, CURRENT_TIMESTAMP);
+
 -- CreateIndex
 CREATE INDEX "TftRecord_activity_unitKey_weekStart_idx" ON "TftRecord"("activity", "unitKey", "weekStart");
 

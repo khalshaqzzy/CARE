@@ -69,6 +69,7 @@ import {
   shiftToDb,
 } from './tft-mapping';
 import { TftDraftService } from './tft-drafts.service';
+import { TftLaunchService } from './tft-launch.service';
 import { TftNotifyService } from './tft-notify.service';
 import { REQUIRED_LEVEL, TftOrgService, divisionUnitId, type TftUnit } from './tft-org.service';
 
@@ -265,6 +266,7 @@ export class TftService {
     @Inject(TftOrgService) private readonly org: TftOrgService,
     @Inject(TftNotifyService) private readonly notify: TftNotifyService,
     @Inject(TftDraftService) private readonly drafts: TftDraftService,
+    @Inject(TftLaunchService) private readonly launch: TftLaunchService,
   ) {}
 
   /* ---- Reading options ------------------------------------------------ */
@@ -435,7 +437,7 @@ export class TftService {
     to: string,
   ) {
     const [model, exists] = await Promise.all([this.org.model(), this.org.existence()]);
-    const start = loadConfig().TFT_START_DATE || null;
+    const start = await this.launch.startDate();
     const live = {
       deletedAt: null,
       weekStart: { gte: dbDate(weekStart(from)), lte: dbDate(weekStart(to)) },
@@ -553,8 +555,9 @@ export class TftService {
     to: string,
     compute: () => Promise<T>,
   ): Promise<T> {
-    const [model, fingerprint] = await Promise.all([
+    const [model, start, fingerprint] = await Promise.all([
       this.org.model(),
+      this.launch.startDate(),
       this.prisma.$queryRaw<{ n: bigint; v: bigint | null }[]>`
         SELECT count(*) AS n, sum(version) AS v FROM "TftRecord"
         WHERE "weekStart" BETWEEN ${weekStart(from)}::date AND ${weekStart(to)}::date`,
@@ -562,7 +565,7 @@ export class TftService {
     let modelId = this.modelIds.get(model);
     if (modelId === undefined) this.modelIds.set(model, (modelId = ++this.modelCount));
     const key = JSON.stringify(query);
-    const version = `${modelId}|${jakartaToday()}|${fingerprint[0]?.n}|${fingerprint[0]?.v}`;
+    const version = `${modelId}|${start}|${jakartaToday()}|${fingerprint[0]?.n}|${fingerprint[0]?.v}`;
     const hit = this.results.get(key);
     if (hit?.version === version) return hit.value as Promise<T>;
     const value = compute();
@@ -881,6 +884,7 @@ export class TftService {
         const unit = await this.org.reportableUnit(actor, input.activityId, input.unitId);
         if (!unit) throw tftForbidden(input.activityId);
         this.checkReportFields(input.activityId, input);
+        await this.launch.requireOnOrAfterStart(input.date);
         const count = files.length + input.draftPhotos.length;
         if (count < PHOTO_MIN || count > PHOTO_MAX)
           throw invalid(count ? `Maksimal ${PHOTO_MAX} foto.` : 'Tambahkan minimal 1 foto.');
@@ -1005,6 +1009,7 @@ export class TftService {
     const unit = await this.org.reportableUnit(actor, activityId, input.unitId);
     if (!unit) throw tftForbidden(activityId);
     this.checkReportFields(activityId, input);
+    await this.launch.requireOnOrAfterStart(input.date);
     const place = this.checkPlace(activityId, unit, input.location);
     const stored = row.attachments.map((photo) => photo.id);
     const kept = input.keptPhotos.map((value) => value.split('/').pop() ?? '');
@@ -1153,6 +1158,7 @@ export class TftService {
       const unit = await this.org.reportableUnit(actor, input.activityId, input.unitId);
       if (!unit) throw tftForbidden(input.activityId);
       this.checkExplanation(input.activityId, input.date, input.reason);
+      await this.launch.requireOnOrAfterStart(input.date);
       const name = await this.actorName(actor);
       const record = await this.prisma.$transaction(async (tx) => {
         await this.lockObligation(tx, input.activityId, unit.id, input.date);
@@ -1231,6 +1237,7 @@ export class TftService {
   ) {
     const activityId = activityFromDb(row.activity);
     this.checkExplanation(activityId, date, reason);
+    await this.launch.requireOnOrAfterStart(date);
     const name = await this.actorName(actor);
     const before = { unit: row.unitName, date: isoToDisplayDate(isoOf(row.activityDate)) };
     const changes = this.diff(before, { unit: unit.name, date: isoToDisplayDate(date) });
@@ -1561,6 +1568,7 @@ export class TftService {
     if (!unit || unit.level !== tftActivity(activityId).level)
       throw invalid('Unit tidak valid untuk kegiatan ini.');
     if (input.date > jakartaToday()) throw invalid('Tanggal tidak boleh di masa depan.');
+    await this.launch.requireOnOrAfterStart(input.date);
     if (needsShift(activityId) !== (input.shift !== null))
       throw invalid('Shift tidak valid untuk kegiatan ini.');
     if (row.placeId && row.areaId)

@@ -2,6 +2,7 @@ import {
   Body,
   CanActivate,
   Controller,
+  ExecutionContext,
   Delete,
   Get,
   Header,
@@ -22,21 +23,35 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiCookieAuth, ApiTags } from '@nestjs/swagger';
-import type { Response } from 'express';
+import { AccountKind } from '@prisma/client';
+import type { Request, Response } from 'express';
 import { Actor, Capabilities } from '../auth/auth.decorators';
 import type { AuthActor } from '../auth/auth.types';
 import { forbiddenAsNotFound } from '../common/errors';
-import { loadConfig } from '../config';
 import { PHOTO_MAX, PHOTO_MAX_BYTES } from './rules/tft-options';
 import { TftDraftService } from './tft-drafts.service';
+import { TftLaunchService } from './tft-launch.service';
 import { TftNotifyService } from './tft-notify.service';
 import { TftService } from './tft.service';
 
-/** Time for Team stays dark (404) until TFT_ENABLED is set. */
+/** Employee TFT routes answer 404 while CARE Admin keeps Time for Team closed. */
 @Injectable()
-export class TftEnabledGuard implements CanActivate {
-  canActivate() {
-    if (!loadConfig().TFT_ENABLED) throw forbiddenAsNotFound();
+export class TftAccessGuard implements CanActivate {
+  constructor(@Inject(TftLaunchService) private readonly launch: TftLaunchService) {}
+  async canActivate() {
+    if (!(await this.launch.isOpen())) throw forbiddenAsNotFound();
+    return true;
+  }
+}
+
+/** CARE Admin prepares Time for Team before launch; Division Admin sees it once it is open. */
+@Injectable()
+export class TftAdminAccessGuard implements CanActivate {
+  constructor(@Inject(TftLaunchService) private readonly launch: TftLaunchService) {}
+  async canActivate(context: ExecutionContext) {
+    const actor = context.switchToHttp().getRequest<Request>().actor;
+    if (actor?.accountKind === AccountKind.CARE_ADMIN) return true;
+    if (!(await this.launch.isOpen())) throw forbiddenAsNotFound();
     return true;
   }
 }
@@ -53,9 +68,21 @@ function sendPhoto(response: Response, id: string, photo: { mimeType: string; bu
     .send(photo.buffer);
 }
 
+/** Whether Time for Team is open; answers even while closed so the app can say so. */
 @ApiTags('time-for-team')
 @ApiCookieAuth()
-@UseGuards(TftEnabledGuard)
+@Controller('tft/access')
+export class TftAccessController {
+  constructor(@Inject(TftLaunchService) private readonly launch: TftLaunchService) {}
+
+  @Get() access() {
+    return this.launch.access();
+  }
+}
+
+@ApiTags('time-for-team')
+@ApiCookieAuth()
+@UseGuards(TftAccessGuard)
 @Controller('tft')
 export class TftController {
   constructor(
@@ -201,14 +228,23 @@ export class TftController {
 
 @ApiTags('administration')
 @ApiCookieAuth()
-@UseGuards(TftEnabledGuard)
+@UseGuards(TftAdminAccessGuard)
 @Capabilities('CARE_ADMIN', 'DIVISION_ADMIN')
 @Controller('admin/tft')
 export class AdminTftController {
   constructor(
     @Inject(TftService) private readonly tft: TftService,
     @Inject(TftNotifyService) private readonly notifications: TftNotifyService,
+    @Inject(TftLaunchService) private readonly launch: TftLaunchService,
   ) {}
+
+  /* Launch controls: access and effective start date (CARE Admin changes them). */
+  @Get('launch') launchSettings(@Actor() actor: AuthActor) {
+    return this.launch.adminView(actor);
+  }
+  @Put('launch') updateLaunch(@Actor() actor: AuthActor, @Body() body: unknown) {
+    return this.launch.update(actor, body);
+  }
 
   @Get('summary') summary(@Actor() actor: AuthActor) {
     return this.tft.adminSummary(actor);

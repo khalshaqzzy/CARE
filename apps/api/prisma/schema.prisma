@@ -1574,6 +1574,19 @@ model TftRecordHistory {
   @@index([recordId, at])
 }
 
+/// Launch controls, one row (id "default"): whether employees can use Time for Team
+/// and the effective start date (INT-04). Only CARE Admin changes it; each change is
+/// audited as TFT_LAUNCH. Closing keeps every record.
+model TftLaunchSetting {
+  id          String    @id @db.VarChar(40)
+  open        Boolean   @default(false)
+  /// First WIB Monday whose obligations count; null until CARE Admin sets it.
+  startDate   DateTime? @db.Date
+  version     Int       @default(1)
+  updatedById String?   @db.Uuid
+  updatedAt   DateTime  @updatedAt
+}
+
 /// An unsent report or explanation form, per account (survives reload and devices).
 model TftDraft {
   id          String       @id @default(uuid()) @db.Uuid

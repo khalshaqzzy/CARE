@@ -5,7 +5,6 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/bootstrap';
-import { resetConfigForTests } from '../../src/config';
 import { TftNotifyService } from '../../src/tft/tft-notify.service';
 
 const db = new PrismaClient();
@@ -27,7 +26,7 @@ const get = (who: string, path: string) =>
   http().get(`/api/v1${path}`).set('Cookie', cookies[who]!);
 const send = async (
   who: string,
-  method: 'post' | 'patch' | 'delete',
+  method: 'post' | 'patch' | 'put' | 'delete',
   path: string,
   body?: object,
 ) => {
@@ -68,8 +67,6 @@ const daysBefore = (iso: string, days: number) => {
 
 describe('Time for Team', () => {
   beforeAll(async () => {
-    process.env.TFT_ENABLED = 'true';
-    resetConfigForTests();
     app = await createApp();
     await app.init();
     photo = await sharp({
@@ -78,7 +75,7 @@ describe('Time for Team', () => {
       .png()
       .toBuffer();
     await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "TftRecordTopic","TftAssessment","TftRecordHistory","TftRecord","TftTopic","TftDraft","Notification","OutboxEvent","Attachment","RouteMapping","UserAccount","Employee","OrganizationMembership","OrganizationSnapshot","OrganizationUnit","AuditEvent","RequestThrottle","IdempotencyRecord" CASCADE',
+      'TRUNCATE TABLE "TftLaunchSetting","TftRecordTopic","TftAssessment","TftRecordHistory","TftRecord","TftTopic","TftDraft","Notification","OutboxEvent","Attachment","RouteMapping","UserAccount","Employee","OrganizationMembership","OrganizationSnapshot","OrganizationUnit","AuditEvent","RequestThrottle","IdempotencyRecord" CASCADE',
     );
     const snapshot = await db.organizationSnapshot.create({
       data: {
@@ -156,19 +153,60 @@ describe('Time for Team', () => {
   });
 
   afterAll(async () => {
-    process.env.TFT_ENABLED = 'false';
-    resetConfigForTests();
     await app.close();
     await db.$disconnect();
   });
 
-  it('stays dark until TFT_ENABLED', async () => {
-    process.env.TFT_ENABLED = 'false';
-    resetConfigForTests();
+  const status = <T extends { status: number }>(response: T, code: number) => {
+    expect(response.status).toBe(code);
+    return response;
+  };
+  const launch = async (who: string, body: object) => {
+    const version = (
+      (await get('admin', '/admin/tft/launch').expect(200)).body as { version: number }
+    ).version;
+    return send(who, 'put', '/admin/tft/launch', { expectedVersion: version, ...body });
+  };
+
+  it('stays closed until CARE Admin opens it with a Monday start date', async () => {
+    expect((await get('head', '/tft/access').expect(200)).body).toEqual({
+      open: false,
+      startDate: null,
+    });
     await get('head', '/tft/permissions').expect(404);
-    process.env.TFT_ENABLED = 'true';
-    resetConfigForTests();
+    await get('divadmin', '/admin/tft/summary').expect(404);
+    const prepared = (await get('admin', '/admin/tft/launch').expect(200)).body;
+    expect(prepared).toMatchObject({ open: false, startDate: null, canEdit: true, history: [] });
+    await get('admin', '/admin/tft/summary').expect(200);
+
+    status(await launch('divadmin', { open: true, startDate: '2025-01-06' }), 404);
+    expect(
+      status(await launch('admin', { open: true, startDate: null }), 400).body.message,
+    ).toMatch(/tanggal mulai/i);
+    status(await launch('admin', { open: false, startDate: '2025-01-07' }), 400);
+    status(
+      await send('admin', 'put', '/admin/tft/launch', {
+        expectedVersion: 99,
+        open: false,
+        startDate: '2025-01-06',
+      }),
+      409,
+    );
+
+    status(await launch('admin', { open: false, startDate: '2025-01-06' }), 200);
+    await get('head', '/tft/permissions').expect(404);
+    const opened = status(await launch('admin', { open: true, startDate: '2025-01-06' }), 200).body;
+    expect(opened).toMatchObject({ open: true, startDate: '2025-01-06', launched: true });
+    expect(opened.history.map((event: { action: string }) => event.action)).toEqual([
+      'TFT_ACCESS_OPENED',
+      'TFT_START_DATE_CHANGED',
+    ]);
     await get('head', '/tft/permissions').expect(200);
+    await get('divadmin', '/admin/tft/summary').expect(200);
+    expect((await get('member', '/tft/access').expect(200)).body).toEqual({
+      open: true,
+      startDate: '2025-01-06',
+    });
   });
 
   it('maps CARE positions and routes to reporting scope (INT-01, INT-02)', async () => {
@@ -474,5 +512,72 @@ describe('Time for Team', () => {
     expect(await reminders.sendDueReminders(thursday)).toBe(0);
     const early = new Date(`${lastWeekday(4)}T06:00:00+07:00`);
     expect(await reminders.sendDueReminders(early)).toBe(0);
+  });
+
+  it('locks the start date after launch and keeps records when closed (INT-04)', async () => {
+    const monday = lastWeekday(1);
+    const before = (await get('admin', '/admin/tft/records').expect(200)).body.length;
+    expect(before).toBeGreaterThan(0);
+    const locked = await launch('admin', { open: true, startDate: monday });
+    expect(locked.status).toBe(409);
+    expect(locked.body.code).toBe('TFT_START_LOCKED');
+    expect(
+      (
+        await launch('admin', {
+          open: true,
+          startDate: monday,
+          reason: 'pendek',
+          confirmation: 'UBAH TANGGAL MULAI',
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await launch('admin', {
+          open: true,
+          startDate: monday,
+          reason: 'Mulai dihitung dari minggu ini.',
+          confirmation: 'ubah',
+        })
+      ).status,
+    ).toBe(409);
+    const moved = status(
+      await launch('admin', {
+        open: true,
+        startDate: monday,
+        reason: 'Mulai dihitung dari minggu ini.',
+        confirmation: 'UBAH TANGGAL MULAI',
+      }),
+      200,
+    ).body;
+    expect(moved.history[0]).toMatchObject({
+      action: 'TFT_START_DATE_CHANGED',
+      reason: 'Mulai dihitung dari minggu ini.',
+      summary: { from: '2025-01-06', to: monday, afterLaunch: true },
+    });
+
+    const unit = (await get('head', '/tft/units?activity=manager-lunch').expect(200)).body[0];
+    const early = await report('head', {
+      activityId: 'manager-lunch',
+      unitId: unit.id,
+      date: daysBefore(monday, 5),
+      shift: null,
+      location: { areaId: 'krw12', placeId: 'canteen-krw1-staff' },
+      topics: [],
+      summary: 'Sebelum mulai.',
+      showSummaryInFeed: true,
+    });
+    expect(early.status).toBe(400);
+    expect(early.body.message).toMatch(/sebelum Time for Team dimulai/);
+
+    status(await launch('admin', { open: false, startDate: monday }), 200);
+    await get('head', '/tft/feed').expect(404);
+    await get('divadmin', '/admin/tft/summary').expect(404);
+    expect(
+      await app.get(TftNotifyService).sendDueReminders(new Date(`${monday}T08:00:00+07:00`)),
+    ).toBe(0);
+    expect((await get('admin', '/admin/tft/records').expect(200)).body.length).toBe(before);
+    const audit = await db.auditEvent.count({ where: { resourceType: 'TFT_LAUNCH' } });
+    expect(audit).toBe(4);
   });
 });

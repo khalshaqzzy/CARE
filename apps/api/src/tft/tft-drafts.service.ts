@@ -54,7 +54,7 @@ export class TftDraftService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     const config = loadConfig();
-    if (!config.TFT_ENABLED || config.NODE_ENV === 'test') return;
+    if (config.NODE_ENV === 'test') return;
     this.timer = setInterval(() => {
       this.purgeExpired().catch((error: unknown) =>
         this.logger.error(`Draft purge failed: ${error instanceof Error ? error.name : 'Error'}`),

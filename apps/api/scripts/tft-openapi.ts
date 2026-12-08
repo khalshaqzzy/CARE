@@ -199,6 +199,39 @@ export const tftSchemas: Record<string, object> = {
   }),
   TftAdminRecordList: arrayOf(ref('TftAdminRecord')),
   TftAdminSummary: object({ waiting: integer, unreadNotifications: integer }),
+  TftAccess: object({ open: boolean, startDate: nullable(date) }),
+  TftLaunchSettings: object({
+    open: boolean,
+    startDate: nullable(date),
+    launched: boolean,
+    version: integer,
+    updatedAt: dateTime,
+    canEdit: boolean,
+    startChangePhrase: string,
+    history: arrayOf(
+      object({
+        id: uuid,
+        action: {
+          type: 'string',
+          enum: ['TFT_ACCESS_OPENED', 'TFT_ACCESS_CLOSED', 'TFT_START_DATE_CHANGED'],
+        },
+        at: dateTime,
+        by: string,
+        summary: { type: 'object', additionalProperties: true },
+        reason: nullableString,
+      }),
+    ),
+  }),
+  TftLaunchUpdateRequest: object(
+    {
+      expectedVersion: integer,
+      open: boolean,
+      startDate: nullable(date),
+      reason: string,
+      confirmation: string,
+    },
+    ['reason', 'confirmation'],
+  ),
   TftDraft: object({
     key: string,
     payload: { type: 'object', additionalProperties: true },
@@ -283,6 +316,7 @@ export const tftSchemas: Record<string, object> = {
 };
 
 export const tftResponses: Record<string, string> = {
+  TftAccessController_access: 'TftAccess',
   TftController_permissions: 'TftPermissions',
   TftController_units: 'TftUnitOptions',
   TftController_locations: 'TftLocationCatalog',
@@ -309,6 +343,8 @@ export const tftResponses: Record<string, string> = {
   TftController_unread: 'TftUnreadCount',
   TftController_readAll: 'TftUpdatedCount',
   TftController_setRead: 'SuccessResponse',
+  AdminTftController_launchSettings: 'TftLaunchSettings',
+  AdminTftController_updateLaunch: 'TftLaunchSettings',
   AdminTftController_summary: 'TftAdminSummary',
   AdminTftController_list: 'TftAdminRecordList',
   AdminTftController_get: 'TftAdminRecord',
@@ -342,6 +378,7 @@ export const tftRequestBodies: Record<string, object> = {
   TftController_saveDraft: json('TftDraftRequest'),
   TftController_setRead: json('TftNotificationReadRequest'),
   AdminTftController_setRead: json('TftNotificationReadRequest'),
+  AdminTftController_updateLaunch: json('TftLaunchUpdateRequest'),
   AdminTftController_assess: json('TftAssessmentRequest'),
   AdminTftController_correctReport: json('TftAdminReportCorrectionRequest'),
   AdminTftController_correctExplanation: json('TftAdminExplanationCorrectionRequest'),
