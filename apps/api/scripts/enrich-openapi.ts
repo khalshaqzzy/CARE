@@ -1,4 +1,12 @@
 import { dashboardParameters, dashboardSchemas } from './dashboard-openapi';
+import {
+  tftNoBodyOperations,
+  tftOptionalIdempotency,
+  tftQueryParameters,
+  tftRequestBodies,
+  tftResponses,
+  tftSchemas,
+} from './tft-openapi';
 import type { OpenAPIObject } from '@nestjs/swagger';
 
 type MutableOperation = Record<string, any>;
@@ -68,6 +76,12 @@ export function enrichOpenApi(document: OpenAPIObject): OpenAPIObject {
                                   ? { type: 'string', enum: ['me', 'approve', 'closed'] }
                                   : { type: 'string' },
           });
+      for (const parameter of tftQueryParameters[operation.operationId] ?? []) {
+        operation.parameters = operation.parameters.filter(
+          (existing: MutableOperation) => existing.name !== parameter.name,
+        );
+        operation.parameters.push({ in: 'query', required: false, ...parameter });
+      }
       if (
         method !== 'get' &&
         ![
@@ -88,12 +102,16 @@ export function enrichOpenApi(document: OpenAPIObject): OpenAPIObject {
         !path.includes('closure-evidence')
       )
         addHeader(operation, 'Idempotency-Key', true, 'Unique key for safe mutation retries');
+      if (tftOptionalIdempotency.has(operation.operationId))
+        addHeader(operation, 'Idempotency-Key', false, 'Unique key for safe submit retries');
       const multipartSchema = multipartRequestSchema(operation.operationId);
       if (multipartSchema)
         operation.requestBody = {
           required: true,
           content: { 'multipart/form-data': { schema: multipartSchema } },
         };
+      if (tftRequestBodies[operation.operationId])
+        operation.requestBody = tftRequestBodies[operation.operationId];
       const hasMultipart = operation.requestBody?.content?.['multipart/form-data'];
       if (operation.operationId === 'AdminController_resetAiConfiguration')
         operation.requestBody = {
@@ -105,7 +123,8 @@ export function enrichOpenApi(document: OpenAPIObject): OpenAPIObject {
         method !== 'delete' &&
         !operation.requestBody &&
         !hasMultipart &&
-        !noBodyOperations.has(operation.operationId)
+        !noBodyOperations.has(operation.operationId) &&
+        !tftNoBodyOperations.has(operation.operationId)
       )
         operation.requestBody = {
           required: true,
@@ -588,7 +607,7 @@ function successSchema(operationId: string) {
     VoicesController_updateDraft: 'VoiceDraftResponse',
     VoicesController_workItems: 'VoiceListResponse',
   };
-  const schema = mapping[operationId];
+  const schema = mapping[operationId] ?? tftResponses[operationId];
   if (!schema) throw new Error(`Missing explicit OpenAPI response schema for ${operationId}`);
   return { $ref: `#/components/schemas/${schema}` };
 }
@@ -2412,6 +2431,7 @@ const schemas: Record<string, any> = {
     },
   },
   ...dashboardSchemas,
+  ...tftSchemas,
   DashboardAggregate: {
     type: 'object',
     required: [

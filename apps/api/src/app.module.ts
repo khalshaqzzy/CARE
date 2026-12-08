@@ -17,6 +17,7 @@ import { EscalationModule } from './escalation/escalation.module';
 import { AwayModule } from './away/away.module';
 import { GuidesModule } from './guides/guides.module';
 import { QuickRepliesModule } from './quick-replies/quick-replies.module';
+import { TftModule } from './tft/tft.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { QuickRepliesModule } from './quick-replies/quick-replies.module';
     AwayModule,
     GuidesModule,
     QuickRepliesModule,
+    TftModule,
   ],
   controllers: [HealthController, MetricsController],
   providers: [PrismaService, { provide: APP_FILTER, useClass: HttpErrorFilter }],

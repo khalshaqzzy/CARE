@@ -48,11 +48,25 @@ const schema = z.object({
     .regex(/^[0-9a-f]{64}$/)
     .optional()
     .or(z.literal('')),
+  /** Time for Team: off until the business launches it; endpoints answer 404 and no reminders run. */
+  TFT_ENABLED: z.enum(['true', 'false']).default('false'),
+  /** First WIB date (YYYY-MM-DD) whose obligations count (INT-04); empty counts every date. */
+  TFT_START_DATE: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .or(z.literal('')),
+  /** Division whose members may also choose the PAD-only places. */
+  TFT_PAD_DIVISION: z.string().min(1).default('Plant Administration Div'),
 });
 
 type ParsedConfig = z.infer<typeof schema>;
-export type AppConfig = Omit<ParsedConfig, 'OUTBOX_ENABLED' | 'PUSH_ENDPOINT_HOSTS'> & {
+export type AppConfig = Omit<
+  ParsedConfig,
+  'OUTBOX_ENABLED' | 'PUSH_ENDPOINT_HOSTS' | 'TFT_ENABLED'
+> & {
   OUTBOX_ENABLED: boolean;
+  TFT_ENABLED: boolean;
   PUSH_ENDPOINT_HOSTS: string[];
 };
 let cached: AppConfig | undefined;
@@ -88,6 +102,7 @@ export function loadConfig(): AppConfig {
   cached = {
     ...value,
     OUTBOX_ENABLED: value.OUTBOX_ENABLED === 'true',
+    TFT_ENABLED: value.TFT_ENABLED === 'true',
     PUSH_ENDPOINT_HOSTS: value.PUSH_ENDPOINT_HOSTS.split(',')
       .map((host) => host.trim())
       .filter(Boolean),
