@@ -1,5 +1,13 @@
 # CARE Session Handoff
 
+## Time for Team launch controls — 8 December 2026
+
+**Objective:** let TFT merge and deploy without reaching employees, and let CARE Admin launch it without code changes or redeploy (user request, 8 December). Not merged or deployed.
+
+**Changes:** `TftLaunchSetting` (single row in the TFT migration; access Closed, no start date) and `TftLaunchService`; `TFT_ENABLED` / `TFT_START_DATE` removed from `config.ts` and `.env.example`; guards: employee routes 404 while closed except `GET /tft/access`, Admin routes for CARE Admin always and Division Admin only while open; reports and explanations before the start date refused; completion, Monitoring, Trend, Leaderboard (cache key includes the date) and reminders count from the start date, reminders off while closed; `GET/PUT /admin/tft/launch` with Monday rule, open-needs-date, version check, post-launch lock (reason ≥10 + `UBAH TANGGAL MULAI`) and `TFT_LAUNCH` audit. CARE Admin: Peluncuran tab (`TftLaunchPanel.tsx`). Workforce: `tft-access.ts`; production builds always use the API; the Home card asks the API on each tap (Coming Soon while closed); `/time-for-team` shows not-available while closed; sample data only in development. ADR-0087 decision 1, integration plan and merge package updated.
+
+**Checks:** TFT integration 7/7 (new launch tests), API unit, Admin unit 2/2, workforce 313/313, type checks, ESLint, Prettier, workforce build and PWA gate (main 151,073 bytes gzip). Browser (local real-data preview): Peluncuran tab, Monday rule, confirmation, locked date dialog, history; employee `GET /tft/access` on the preview API. The local preview is open with start date 30 November 2026.
+
 ## Time for Team merge readiness on real organization data (local) — 7 December 2026
 
 **Objective:** finish multi-user E2E and technical verification on real employee data, fix TFT defects, document shared CARE issues, and deliver a real-data preview for Product Owner UAT. Nothing committed, pushed, merged or deployed.

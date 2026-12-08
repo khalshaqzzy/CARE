@@ -87,7 +87,7 @@ export function previewServiceFor(session: Session | null) {
   return service;
 }
 
-/* One CARE API client per signed-in account (live data, VITE_TFT_DATA=api). */
+/* One CARE API client per signed-in account (live data, see tft-data-mode). */
 const apiServices = new Map<string, TftReportService>();
 function apiServiceFor(session: Session | null) {
   const key = session?.account.id ?? 'anonim';

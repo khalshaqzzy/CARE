@@ -60,28 +60,59 @@ import { VoiceDetailPage } from './features/voice/VoiceDetailPage';
 import { WorkItemsPage } from './features/work/WorkItemsPage';
 import { desktopQuery, useMediaQuery } from './lib/use-media-query';
 import { navigationForCapabilities } from './lib/navigation';
+import { useTftAccess } from './features/team/tft-access';
 
-// Time for Team Home exists only in preview builds (VITE_TFT_PREVIEW=true).
-// Staging and production builds leave the flag unset, so the route is absent,
-// /time-for-team falls through to Home and the Home card stays Coming Soon.
-// Declared before App so the bundler can fold the flag and drop the route.
-const TFT_PREVIEW = import.meta.env.VITE_TFT_PREVIEW === 'true';
-const TftApp = TFT_PREVIEW
-  ? lazy(() =>
-      import('./features/team/TftApp').then((module) => ({
-        default: module.TftApp,
-      })),
-    )
-  : null;
-// Preview builds: the notification center gains a Time for Team tab; the
+// Time for Team loads on demand and opens only while CARE Admin has opened it
+// (GET /tft/access, enforced again by the API); otherwise the Home card stays
+// Coming Soon and /time-for-team shows that it is not available.
+const TftApp = lazy(() =>
+  import('./features/team/TftApp').then((module) => ({
+    default: module.TftApp,
+  })),
+);
+// While TFT is open the notification center gains a Time for Team tab; the
 // CARE notification page itself is unchanged and stays the first tab.
-const TftNotificationCenter = TFT_PREVIEW
-  ? lazy(() =>
-      import('./features/team/notifications/TftNotificationCenter').then((module) => ({
-        default: module.TftNotificationCenter,
-      })),
-    )
-  : null;
+const TftNotificationCenter = lazy(() =>
+  import('./features/team/notifications/TftNotificationCenter').then((module) => ({
+    default: module.TftNotificationCenter,
+  })),
+);
+
+function TftRoute() {
+  const access = useTftAccess();
+  const navigate = useNavigate();
+  if (!access) return <RouteLoader />;
+  if (!access.open)
+    return (
+      <div style={{ padding: '1.5rem' }}>
+        <EmptyState
+          title="Time for Team belum tersedia"
+          description="Fitur ini belum dibuka."
+          action={
+            <Button variant="secondary" onClick={() => void navigate('/', { replace: true })}>
+              Kembali ke Beranda
+            </Button>
+          }
+        />
+      </div>
+    );
+  return (
+    <Suspense fallback={<RouteLoader />}>
+      <TftApp />
+    </Suspense>
+  );
+}
+
+function NotificationsRoute() {
+  const access = useTftAccess();
+  if (!access) return <RouteLoader />;
+  if (!access.open) return <NotificationsPage />;
+  return (
+    <Suspense fallback={<RouteLoader />}>
+      <TftNotificationCenter care={<NotificationsPage />} />
+    </Suspense>
+  );
+}
 
 export function App() {
   const [onlineOnly] = useState(() => !getBrowserCapabilities().serviceWorkerSupported);
@@ -154,18 +185,7 @@ export function App() {
               </Suspense>
             }
           />
-          <Route
-            path="notifications"
-            element={
-              TFT_PREVIEW && TftNotificationCenter ? (
-                <Suspense fallback={<RouteLoader />}>
-                  <TftNotificationCenter care={<NotificationsPage />} />
-                </Suspense>
-              ) : (
-                <NotificationsPage />
-              )
-            }
-          />
+          <Route path="notifications" element={<NotificationsRoute />} />
           <Route path="account" element={<AccountPage />} />
           <Route path="account/away" element={<AwayPage />} />
           <Route
@@ -184,16 +204,7 @@ export function App() {
               </Suspense>
             }
           />
-          {TFT_PREVIEW && TftApp ? (
-            <Route
-              path="time-for-team/*"
-              element={
-                <Suspense fallback={<RouteLoader />}>
-                  <TftApp />
-                </Suspense>
-              }
-            />
-          ) : null}
+          <Route path="time-for-team/*" element={<TftRoute />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
@@ -662,7 +673,7 @@ function resolveCurrent(pathname: string, isUnion: boolean): string {
   if (p.startsWith('/panduan/')) return 'guide-viewer';
   if (p.startsWith('/panduan')) return 'guide';
   if (p.startsWith('/account')) return 'account';
-  if (TFT_PREVIEW && p.startsWith('/time-for-team')) return 'tft';
+  if (p.startsWith('/time-for-team')) return 'tft';
   return 'home';
 }
 

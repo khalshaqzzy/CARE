@@ -148,10 +148,10 @@ export function TftNotificationList() {
 }
 
 /**
- * One notification center with two tabs (preview builds only). `care` is
- * the existing CARE notification page, unchanged; `?tab=tft` opens Time for
- * Team. With VITE_TFT_DATA=api the TFT tab reads the CARE API (server
- * reminders and review results); otherwise the in-memory preview service,
+ * One notification center with two tabs (while Time for Team is open). `care`
+ * is the existing CARE notification page, unchanged; `?tab=tft` opens Time for
+ * Team. With live data the TFT tab reads the CARE API (server reminders and
+ * review results); in development sample mode the in-memory preview service,
  * where delivery is SIMULATED.
  */
 export function TftNotificationCenter({ care }: { care: ReactNode }) {

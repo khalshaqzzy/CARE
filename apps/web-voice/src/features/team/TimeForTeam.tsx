@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { initials } from '../home/DashboardPeople';
+import { useCheckTftAccess, useTftAccess } from './tft-access';
 import { TftLogo } from './TftLogo';
 import {
   TEAM_POSTS,
@@ -73,26 +74,27 @@ function ComingSoonArt() {
 }
 
 /**
- * Integrated builds (preview flag plus CARE API data) open Time for Team from
- * the card; every other build keeps the Coming Soon dialog until release.
- */
-const TFT_OPENS =
-  import.meta.env.VITE_TFT_PREVIEW === 'true' && import.meta.env.VITE_TFT_DATA === 'api';
-
-/**
  * Home entryway (approved design): one tappable card under the profile hero.
- * Until Time for Team is released it opens a Coming Soon dialog, not the page.
+ * While CARE Admin keeps Time for Team closed it opens a Coming Soon dialog;
+ * each tap asks the API again, so a launch shows without a new build.
  */
 export function TimeForTeamCard() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const opens = useTftAccess()?.open === true;
+  const check = useCheckTftAccess();
+  const enter = async () => {
+    const access = await check().catch(() => null);
+    if (access?.open) void navigate('/time-for-team');
+    else setOpen(true);
+  };
   return (
     <>
       <button
         type="button"
         className="tft-card tft-entry ops-span-2"
-        {...(TFT_OPENS ? {} : { 'aria-haspopup': 'dialog' as const })}
-        onClick={() => (TFT_OPENS ? void navigate('/time-for-team') : setOpen(true))}
+        {...(opens ? {} : { 'aria-haspopup': 'dialog' as const })}
+        onClick={() => void enter()}
       >
         <span className="tft-entry__icon" aria-hidden="true">
           <TftLogo size={38} />
@@ -100,7 +102,7 @@ export function TimeForTeamCard() {
         <span className="tft-entry__text">
           <span className="tft-entry__title">
             <strong>Time for Team</strong>
-            {TFT_OPENS ? null : <span className="tft-badge">Coming Soon</span>}
+            {opens ? null : <span className="tft-badge">Coming Soon</span>}
           </span>
           <span className="tft-entry__desc">Aktivitas kebersamaan untuk memperkuat tim.</span>
         </span>
