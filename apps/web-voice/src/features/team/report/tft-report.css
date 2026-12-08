@@ -1,0 +1,545 @@
+/* ===== Time for Team reporting flow (preview build only) =====
+   Scoped under .tft-v2 and built on the TFT Home V2 tokens. Form controls are
+   the shared CARE ones; only their arrangement is TFT-specific. */
+.tft-v2-page {
+  display: grid;
+  gap: 1rem;
+  max-width: var(--tft-v2-column);
+  margin-inline: auto;
+  padding: 0.75rem 0.85rem 1.5rem;
+}
+.tft-v2-page-heading:focus {
+  outline: none;
+}
+.tft-v2-select__list {
+  margin-top: 0.75rem;
+}
+
+/* Stepper: 1 Jenis Kegiatan — 2 Dokumentasi. */
+.tft-v2-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  color: var(--tft-v2-ink);
+  font-size: 0.75rem;
+}
+.tft-v2-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 1.05rem;
+  right: 50%;
+  left: -50%;
+  height: 2px;
+  margin-inline: 1.4rem;
+  background: var(--tft-v2-blue-soft);
+}
+.tft-v2-steps li[data-state='current']::before,
+.tft-v2-steps li[data-state='done'] + li::before {
+  background: var(--tft-v2-blue);
+}
+.tft-v2-steps__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  background: var(--tft-v2-blue-soft);
+  color: var(--tft-v2-navy);
+  font-weight: 800;
+}
+.tft-v2-steps li[data-state='current'] .tft-v2-steps__dot,
+.tft-v2-steps li[data-state='done'] .tft-v2-steps__dot {
+  background: var(--tft-v2-blue);
+  color: #fff;
+}
+.tft-v2-steps li[data-state='current'] .tft-v2-steps__label {
+  color: var(--tft-v2-blue);
+  font-weight: 700;
+}
+
+/* Chosen activity banner. */
+.tft-v2-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.9rem;
+  background: #fdf1e5;
+  color: var(--tft-v2-navy);
+}
+.tft-v2-banner[data-tone='blue'] {
+  background: #edf4fe;
+}
+.tft-v2-banner[data-tone='purple'] {
+  background: #f6eefd;
+}
+.tft-v2-banner__icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--tft-v2-orange);
+}
+.tft-v2-banner[data-tone='blue'] .tft-v2-banner__icon {
+  color: var(--tft-v2-blue);
+}
+.tft-v2-banner[data-tone='purple'] .tft-v2-banner__icon {
+  color: var(--tft-v2-purple);
+}
+.tft-v2-banner__icon .tft-v2-activity__sparkle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+}
+.tft-v2-banner strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.tft-v2-banner small {
+  color: var(--tft-v2-ink);
+  font-size: 0.8rem;
+}
+
+/* Form. */
+.tft-v2-form {
+  display: grid;
+  gap: 0.9rem;
+}
+.tft-v2-fieldset {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* Same danger border the shared CARE inputs use for an invalid field. */
+.tft-v2-form .care-field[data-invalid] .care-native-select {
+  border-color: var(--border-danger);
+}
+.tft-v2-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+/* Topic bubbles: toggle buttons in the chip style (scoped twice to outrank
+   the `.tft-v2 button { font: inherit }` reset). */
+.tft-v2 .tft-v2-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--tft-v2-blue-soft);
+  color: var(--tft-v2-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.tft-v2 .tft-v2-bubble[aria-pressed='true'] {
+  background: var(--tft-v2-blue);
+  color: #fff;
+}
+.tft-v2 .tft-v2-bubble--more {
+  border-color: var(--tft-v2-blue);
+  background: #fff;
+  color: var(--tft-v2-blue);
+}
+.tft-v2 .tft-v2-bubble--more[aria-expanded='true'] {
+  background: var(--tft-v2-blue-soft);
+}
+.tft-v2 .tft-v2-bubble:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.tft-v2-selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-topic-more {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+}
+
+/* Recipient-style tokens for a selected location or topic. */
+.tft-v2-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  min-height: 2rem;
+  padding: 0.15rem 0.2rem 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--tft-v2-blue);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.tft-v2-token > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tft-v2-token__new {
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--tft-v2-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.tft-v2-combo__option .tft-v2-token__new {
+  margin-left: 0.4rem;
+  background: var(--tft-v2-blue-soft);
+  color: var(--tft-v2-ink);
+}
+.tft-v2 .tft-v2-token__remove {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+}
+.tft-v2 .tft-v2-token__remove:hover {
+  background: rgb(255 255 255 / 18%);
+}
+
+/* Catalog combobox. The list opens in the page flow, so it is never clipped
+   by the bottom navigation or the on-screen keyboard. */
+.tft-v2-combo {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.tft-v2-combo__shell {
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  background: #fff;
+  cursor: text;
+}
+.care-field[data-invalid] .tft-v2-combo__shell,
+.tft-v2-combo__shell[data-invalid] {
+  border-color: var(--border-danger);
+}
+.tft-v2-combo__search {
+  flex: none;
+  color: var(--tft-v2-ink);
+}
+.tft-v2-combo__input {
+  flex: 1 1 4rem;
+  min-width: 4rem;
+  min-height: 2rem;
+  padding-inline: 0.25rem;
+}
+.tft-v2-combo__input:focus {
+  outline: none;
+}
+.tft-v2-combo__list {
+  max-height: 15rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(23 42 135 / 8%);
+  list-style: none;
+}
+.tft-v2-combo__list[hidden] {
+  display: none;
+}
+.tft-v2-combo__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.5rem;
+  color: #1e293b;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.tft-v2-combo__option[data-active] {
+  background: var(--tft-v2-blue-soft);
+}
+.tft-v2-combo__option[aria-selected='true'] {
+  color: var(--tft-v2-blue);
+  font-weight: 700;
+}
+.tft-v2-combo__option[data-first-similar] {
+  margin-top: 0.25rem;
+  border-top: 1px dashed #cbd5e1;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+.tft-v2-combo__option[data-kind='create'] {
+  justify-content: flex-start;
+  color: var(--tft-v2-blue);
+}
+.tft-v2-combo__hint {
+  margin: 0;
+  color: #475569;
+  font-size: 0.78rem;
+}
+
+/* Date and time: typed text plus one picker button. */
+.tft-v2-datetime {
+  position: relative;
+  padding-left: 0.75rem;
+  background: #fff;
+}
+.tft-v2-datetime > .care-input {
+  min-width: 0;
+}
+.tft-v2 .tft-v2-datetime__picker {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tft-v2-ink);
+}
+/* The browser's date picker opens from the calendar button; the input itself
+   stays out of sight and out of the tab order. */
+.tft-v2-datetime__native {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tft-v2-checkbox {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+.tft-v2-checkbox strong {
+  font-weight: 600;
+}
+.tft-v2 .tft-v2-primary {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 0.75rem;
+}
+
+/* Informational note (selection hint, photo guidance). */
+.tft-v2-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.9rem;
+  background: #eef4fd;
+  color: var(--tft-v2-ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.tft-v2-note > svg {
+  flex: none;
+  color: var(--tft-v2-blue);
+}
+.tft-v2-note p {
+  margin: 0;
+}
+.tft-v2-note ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+/* Photos: three columns of square thumbnails plus the add tile. */
+.tft-v2-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-photo {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--tft-v2-placeholder);
+}
+.tft-v2-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tft-v2-photo__remove {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--tft-v2-navy);
+  color: #fff;
+}
+.tft-v2-photo-add {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1.5px dashed #9db8ea;
+  border-radius: 0.75rem;
+  background: #f8fbff;
+  color: var(--tft-v2-ink);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  text-align: center;
+}
+.tft-v2-photo-add > svg {
+  color: var(--tft-v2-blue);
+}
+
+/* Success. */
+.tft-v2-success {
+  justify-items: center;
+  padding-top: 1.5rem;
+  text-align: center;
+}
+.tft-v2-success__art {
+  display: block;
+  width: min(100%, 22rem);
+  height: auto;
+  aspect-ratio: 1536 / 1024;
+  object-fit: contain;
+}
+.tft-v2-success .tft-v2-page-heading {
+  margin: 0.5rem 0 0;
+  font-size: 1.35rem;
+}
+.tft-v2-success__text {
+  max-width: 20rem;
+  margin: 0;
+  color: var(--tft-v2-ink);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* Shift: two large radio choices. */
+.tft-v2-shift {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.tft-v2-shift__option {
+  position: relative;
+  cursor: pointer;
+}
+.tft-v2-shift__option input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tft-v2-shift__option span {
+  display: grid;
+  place-items: center;
+  min-height: 2.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--tft-v2-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.tft-v2-shift__option input:checked + span {
+  border-color: var(--tft-v2-blue);
+  background: var(--tft-v2-blue);
+  color: #fff;
+}
+.tft-v2-shift__option input:focus-visible + span {
+  outline: 2px solid var(--tft-v2-blue);
+  outline-offset: 2px;
+}
+.tft-v2-form__note {
+  margin: -0.5rem 0 0;
+}
+
+/* Access restriction popup (shares the Coming Soon card layout). */
+.tft-v2-restricted__art {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-inline: auto;
+  border-radius: 999px;
+  background: #fff1e6;
+  color: #c2410c;
+}
+.tft-v2-restricted__note {
+  margin: 0;
+  color: #475569;
+  font-size: 0.78rem;
+}
+.tft-v2-restricted .tft-v2-primary {
+  width: 100%;
+  min-height: 2.9rem;
+}
+
+/* "Tidak Ada Kegiatan": a quiet text action under the primary button. */
+.tft-v2 .tft-v2-quiet-link {
+  justify-self: center;
+  display: block;
+  margin: 0.25rem auto 0;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.tft-v2 .tft-v2-quiet-link:hover {
+  color: var(--tft-v2-navy);
+}

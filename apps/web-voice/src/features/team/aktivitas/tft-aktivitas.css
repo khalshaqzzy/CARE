@@ -1,0 +1,592 @@
+/* ===== Time for Team Aktivitas: feed, detail, gallery (preview build only) =====
+   Scoped under .tft-v2; follows the locked 3-1 / 3-2 / 3-3 mockups. */
+
+/* Header page title ("Detail Aktivitas", "Dokumentasi"). */
+.tft-v2-header__title--page {
+  font-size: 1.05rem;
+}
+
+/* Activity icon + name + unit, shared by cards, detail and gallery. */
+.tft-v2-act-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.6rem;
+}
+.tft-v2-act-head__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--tft-v2-orange);
+}
+.tft-v2-act-head__icon[data-tone='blue'] {
+  color: var(--tft-v2-blue);
+}
+.tft-v2-act-head__icon[data-tone='purple'] {
+  color: var(--tft-v2-purple);
+}
+.tft-v2-act-head__text {
+  min-width: 0;
+}
+.tft-v2-act-head__title,
+.tft-v2-act-head .tft-v2-page-heading {
+  margin: 0;
+  color: var(--tft-v2-navy);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.tft-v2-act-head__unit {
+  margin: 0.1rem 0 0;
+  color: var(--tft-v2-ink);
+  font-size: 0.8rem;
+}
+.tft-v2-origin {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 78%);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Feed. */
+.tft-v2-feed__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.tft-v2-month {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--tft-v2-ink);
+}
+.tft-v2-month > svg {
+  position: absolute;
+  left: 0.7rem;
+  pointer-events: none;
+}
+.tft-v2-month select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0 2rem 0 2.3rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--tft-v2-navy);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+/* Bulan + Tahun (shared by Aktivitas, Monitoring and Leaderboard). */
+.tft-v2-period {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.tft-v2-period:not([data-compact]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+/* In the top bar the month field gives way first, so Filter always fits at 360 px.
+   The native arrow sits inside the content box, so little right padding is needed. */
+.tft-v2-period[data-compact] {
+  flex: 1 1 auto;
+}
+.tft-v2-period[data-compact] .tft-v2-period__month {
+  flex: 1 1 auto;
+}
+.tft-v2-period[data-compact] .tft-v2-period__month select {
+  width: 100%;
+  padding-left: 2.1rem;
+  padding-right: 0.4rem;
+}
+.tft-v2-period[data-compact] .tft-v2-period__year {
+  flex: 0 0 auto;
+}
+.tft-v2-period[data-compact] .tft-v2-period__year select {
+  padding-left: 0.65rem;
+  padding-right: 0.4rem;
+}
+.tft-v2-feed__bar .tft-v2-filter-button {
+  flex: 0 0 auto;
+}
+.tft-v2-period select:disabled {
+  opacity: 0.55;
+}
+/* "Semua" (whole year) stands apart from the twelve months in the open list,
+   and in the filter field when it is the chosen value. */
+.tft-v2-period select option {
+  font-weight: 400;
+}
+.tft-v2-period select option.tft-v2-period__all,
+.tft-v2-period:not([data-compact]) select[data-all] {
+  font-weight: 800;
+}
+.tft-v2-period__range {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 0.9rem 0 2.3rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--tft-v2-navy);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.tft-v2 .tft-v2-filter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  background: var(--tft-v2-blue-soft);
+  color: var(--tft-v2-blue);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.tft-v2 .tft-v2-filter-button[data-active] {
+  border-color: var(--tft-v2-blue);
+}
+.tft-v2-filter {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+.tft-v2-filter__actions {
+  display: grid;
+  gap: 0.5rem;
+}
+.tft-v2-feed__list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-feed-card {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgb(23 42 135 / 8%),
+    0 6px 18px rgb(23 42 135 / 6%);
+}
+.tft-v2-feed-card[data-fresh] {
+  box-shadow:
+    0 0 0 2px var(--tft-v2-blue),
+    0 6px 18px rgb(23 42 135 / 10%);
+}
+.tft-v2-feed-card__meta {
+  margin: 0.15rem 0 0;
+  color: #334155;
+  font-size: 0.75rem;
+}
+.tft-v2-feed-card__fresh {
+  justify-self: start;
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--tft-v2-blue-soft);
+  color: var(--tft-v2-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.tft-v2-feed-card__summary {
+  margin: 0;
+  color: #1e293b;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.tft-v2-feed-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+.tft-v2-feed-photos__item {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.6rem;
+  background: var(--tft-v2-placeholder);
+}
+.tft-v2-feed-photos__item:first-child {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 7;
+}
+.tft-v2-feed-photos[data-count='2'] .tft-v2-feed-photos__item:first-child {
+  grid-column: auto;
+  aspect-ratio: 4 / 3;
+}
+/* Absolute, so the frame's aspect ratio wins over the photo's own size. */
+.tft-v2-feed-photos__item img,
+.tft-v2-thumbs img,
+.tft-v2-gallery__grid img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tft-v2 .tft-v2-thumbs button,
+.tft-v2 .tft-v2-gallery__grid button {
+  position: relative;
+}
+.tft-v2-feed-photos__more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(15 23 42 / 55%);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+/* Whole card opens the detail (same pattern as the Home story card). */
+.tft-v2 .tft-v2-card-open {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+}
+.tft-v2-feed__loading {
+  min-height: 12rem;
+  border-radius: 1rem;
+  background: var(--tft-v2-placeholder);
+}
+.tft-v2-feed__empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+.tft-v2-feed__empty p {
+  margin: 0;
+  color: #334155;
+  font-size: 0.9rem;
+}
+
+/* Detail. */
+.tft-v2-facts {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.9rem 0;
+  border-block: 1px solid #e2e8f0;
+}
+.tft-v2-facts__row {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.7rem;
+}
+.tft-v2-facts dt {
+  color: var(--tft-v2-blue);
+}
+.tft-v2-facts dd {
+  margin: 0;
+  color: #1e293b;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.tft-v2-topic-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-topic-list li {
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  background: var(--tft-v2-blue-soft);
+  color: var(--tft-v2-ink);
+  font-size: 0.8rem;
+}
+.tft-v2-detail__section {
+  display: grid;
+  gap: 0.5rem;
+}
+.tft-v2-detail__section h3 {
+  margin: 0;
+  color: var(--tft-v2-navy);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.tft-v2-detail__section > p {
+  margin: 0;
+  color: #334155;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.tft-v2-detail__photos-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.tft-v2-detail__photos-head span {
+  color: #334155;
+  font-size: 0.82rem;
+}
+.tft-v2-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2 .tft-v2-thumbs button,
+.tft-v2 .tft-v2-gallery__grid button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--tft-v2-placeholder);
+}
+.tft-v2 .tft-v2-gallery-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0 0.9rem;
+  border: 1px solid #bfd3f7;
+  border-radius: 0.75rem;
+  background: #f3f7fe;
+  color: var(--tft-v2-blue);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.tft-v2-gallery-link > span {
+  flex: 1;
+  text-align: left;
+}
+.tft-v2-byline {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.tft-v2-byline__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: var(--tft-v2-blue-soft);
+  color: var(--tft-v2-ink);
+  font-weight: 800;
+}
+.tft-v2-byline strong,
+.tft-v2-byline small {
+  display: block;
+}
+.tft-v2-byline strong {
+  color: var(--tft-v2-navy);
+  font-size: 0.92rem;
+}
+.tft-v2-byline small {
+  color: #334155;
+  font-size: 0.78rem;
+}
+
+/* Gallery. */
+.tft-v2-gallery__count {
+  margin: 0;
+  color: var(--tft-v2-navy);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.tft-v2-gallery__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-gallery__grid li:first-child {
+  grid-column: 1 / -1;
+}
+.tft-v2 .tft-v2-gallery__grid li:first-child button {
+  aspect-ratio: 16 / 9;
+}
+
+/* ---- V4: Aktivitas Saya, record actions, explanations ------------------ */
+.tft-v2-act-head__side {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.tft-v2-feed-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--tft-v2-blue-soft);
+}
+.tft-v2 .tft-v2-feed-tabs__item {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tft-v2-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.tft-v2 .tft-v2-feed-tabs__item[aria-selected='true'] {
+  background: #fff;
+  color: var(--tft-v2-navy);
+  box-shadow: 0 1px 3px rgb(23 42 135 / 14%);
+}
+/* The ellipsis sits above the card's full-size open button. */
+.tft-v2 .tft-v2-more {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.45rem -0.45rem 0 0;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tft-v2-ink);
+}
+.tft-v2 .tft-v2-more:hover,
+.tft-v2 .tft-v2-more[data-state='open'] {
+  background: var(--tft-v2-blue-soft);
+}
+.tft-v2-menu {
+  min-width: 15rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+}
+.tft-v2-menu [role='menuitem'] {
+  align-items: flex-start;
+}
+.tft-v2-menu [role='menuitem'][aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+.tft-v2-menu__text {
+  display: grid;
+  gap: 0.15rem;
+  text-align: left;
+}
+.tft-v2-menu__text small {
+  color: var(--text-secondary, #475569);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.tft-v2-status {
+  justify-self: start;
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tft-v2-status[data-tone='pending'] {
+  background: #fff4e0;
+  color: #8a4b00;
+}
+.tft-v2-status[data-tone='done'] {
+  background: #e3f6ea;
+  color: #14652f;
+}
+.tft-v2-status[data-tone='missed'],
+.tft-v2-status[data-tone='deleted'] {
+  background: #fde8e8;
+  color: #9b1c1c;
+}
+.tft-v2-status[data-tone='exempt'] {
+  background: #e7ecfb;
+  color: var(--tft-v2-navy, #172a87);
+}
+.tft-v2-detail__kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--tft-v2-navy);
+  font-weight: 800;
+}
+.tft-v2-detail__desc h3 svg,
+.tft-v2-detail__desc p svg {
+  vertical-align: -0.15em;
+}
+.tft-v2-detail__desc small {
+  color: #64748b;
+}
+
+/* Bagikan Aktivitas (dialog on desktop, bottom sheet on mobile). */
+.tft-v2-share {
+  display: grid;
+  gap: 0.6rem;
+}
+.tft-v2-share__row {
+  display: flex;
+  gap: 0.5rem;
+}
+.tft-v2-share__link {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  border-radius: 0.6rem;
+  background: var(--surface-inset, #f8fafc);
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+}
+.tft-v2-share__status {
+  min-height: 1.25rem;
+  margin: 0;
+  color: #14652f;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.tft-v2-share__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: #475569;
+  font-size: 0.8125rem;
+}
+.tft-v2-share__note svg {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+}

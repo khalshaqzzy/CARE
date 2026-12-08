@@ -61,6 +61,28 @@ import { WorkItemsPage } from './features/work/WorkItemsPage';
 import { desktopQuery, useMediaQuery } from './lib/use-media-query';
 import { navigationForCapabilities } from './lib/navigation';
 
+// Time for Team Home exists only in preview builds (VITE_TFT_PREVIEW=true).
+// Staging and production builds leave the flag unset, so the route is absent,
+// /time-for-team falls through to Home and the Home card stays Coming Soon.
+// Declared before App so the bundler can fold the flag and drop the route.
+const TFT_PREVIEW = import.meta.env.VITE_TFT_PREVIEW === 'true';
+const TftApp = TFT_PREVIEW
+  ? lazy(() =>
+      import('./features/team/TftApp').then((module) => ({
+        default: module.TftApp,
+      })),
+    )
+  : null;
+// Preview builds: the notification center gains a Time for Team tab; the
+// CARE notification page itself is unchanged and stays the first tab.
+const TftNotificationCenter = TFT_PREVIEW
+  ? lazy(() =>
+      import('./features/team/notifications/TftNotificationCenter').then((module) => ({
+        default: module.TftNotificationCenter,
+      })),
+    )
+  : null;
+
 export function App() {
   const [onlineOnly] = useState(() => !getBrowserCapabilities().serviceWorkerSupported);
   useEffect(() => {
@@ -132,7 +154,18 @@ export function App() {
               </Suspense>
             }
           />
-          <Route path="notifications" element={<NotificationsPage />} />
+          <Route
+            path="notifications"
+            element={
+              TFT_PREVIEW && TftNotificationCenter ? (
+                <Suspense fallback={<RouteLoader />}>
+                  <TftNotificationCenter care={<NotificationsPage />} />
+                </Suspense>
+              ) : (
+                <NotificationsPage />
+              )
+            }
+          />
           <Route path="account" element={<AccountPage />} />
           <Route path="account/away" element={<AwayPage />} />
           <Route
@@ -151,6 +184,16 @@ export function App() {
               </Suspense>
             }
           />
+          {TFT_PREVIEW && TftApp ? (
+            <Route
+              path="time-for-team/*"
+              element={
+                <Suspense fallback={<RouteLoader />}>
+                  <TftApp />
+                </Suspense>
+              }
+            />
+          ) : null}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
@@ -619,6 +662,7 @@ function resolveCurrent(pathname: string, isUnion: boolean): string {
   if (p.startsWith('/panduan/')) return 'guide-viewer';
   if (p.startsWith('/panduan')) return 'guide';
   if (p.startsWith('/account')) return 'account';
+  if (TFT_PREVIEW && p.startsWith('/time-for-team')) return 'tft';
   return 'home';
 }
 
@@ -631,7 +675,9 @@ function WorkforceShell() {
   if (!session) return null;
   const caps = capabilityFor(session);
   const current = resolveCurrent(location.pathname, caps.isUnion);
-  if (current === 'submitted')
+  // Time for Team brings its own header and five-item navigation, so on
+  // mobile the CARE chrome steps aside, as it does for the submitted screen.
+  if (current === 'submitted' || (current === 'tft' && !isDesktop))
     return (
       <>
         <PushAutoEnable />
@@ -675,9 +721,14 @@ function WorkforceShell() {
   // own cobalt hero header (back control + CARE lockup + status) on every
   // breakpoint, so the shared topbar yields there entirely.
   // The guide viewer carries its own bar with Kembali, like the Voice detail.
+  // On desktop TFT keeps the CARE sidebar (marked as Home, where TFT is
+  // entered) and replaces the topbar with its own header (provisional).
   const showTopbar =
-    !(!isDesktop && current === 'home') && current !== 'voices' && current !== 'guide-viewer';
-  const navCurrent = current === 'guide-viewer' ? 'guide' : current;
+    !(!isDesktop && current === 'home') &&
+    current !== 'voices' &&
+    current !== 'guide-viewer' &&
+    current !== 'tft';
+  const navCurrent = current === 'guide-viewer' ? 'guide' : current === 'tft' ? 'home' : current;
 
   return (
     <AppShell
