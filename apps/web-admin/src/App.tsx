@@ -51,8 +51,8 @@ import { useHandoverCount } from './use-handover-count';
 import { useDivisionOverview } from './features/division/DivisionPages';
 import { useTftAdminSummary } from './features/tft/tft-admin-api';
 
-// Time for Team administration loads on demand and only appears while the API
-// has TFT switched on (TFT_ENABLED); otherwise /admin/tft answers 404.
+// Time for Team administration loads on demand. CARE Admin always sees it (it
+// prepares the launch); a Division Admin only while TFT is open.
 const TftAdminPage = lazy(() =>
   import('./features/tft/TftAdminPage').then((module) => ({ default: module.TftAdminPage })),
 );

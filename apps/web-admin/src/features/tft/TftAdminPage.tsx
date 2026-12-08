@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminEmpty } from '../../components/AdminEmpty';
 import { AdminPageHeader } from '../../components/AdminPageHeader';
 import { AdminSkeleton } from '../../components/AdminSkeleton';
+import { TftLaunchPanel } from './TftLaunchPanel';
 import {
   ACTIVITY_LABELS,
   STATUS_LABELS,
@@ -113,11 +114,13 @@ function RecordTable({ query, empty }: { query: TftAdminQuery; empty: string }) 
 /**
  * CARE Admin: Time for Team. Peninjauan Kegiatan assesses "Tidak Ada
  * Kegiatan" explanations; Manajemen Laporan lists every record, deleted ones
- * on request. A Division Admin sees its division only, read-only.
+ * on request; Peluncuran holds the launch controls. A Division Admin sees its
+ * division only, read-only.
  */
 export function TftAdminPage() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'laporan' ? 'laporan' : 'peninjauan';
+  const requested = params.get('tab');
+  const tab = requested === 'laporan' || requested === 'peluncuran' ? requested : 'peninjauan';
   const review = params.get('status') === 'dinilai' ? 'dinilai' : 'menunggu';
   const kind = params.get('jenis');
   const includeDeleted = params.get('terhapus') === 'ya';
@@ -201,6 +204,7 @@ export function TftAdminPage() {
               </Stack>
             ),
           },
+          { value: 'peluncuran', label: 'Peluncuran', content: <TftLaunchPanel /> },
         ]}
       />
     </Stack>

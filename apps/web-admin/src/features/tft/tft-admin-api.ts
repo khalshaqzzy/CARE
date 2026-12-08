@@ -43,6 +43,36 @@ export type TftAdminRecord = {
   history: TftHistoryEntry[];
 };
 
+export type TftLaunchAction = 'TFT_ACCESS_OPENED' | 'TFT_ACCESS_CLOSED' | 'TFT_START_DATE_CHANGED';
+
+/** Launch controls (INT-04): employee access and the effective start date. */
+export type TftLaunchSettings = {
+  open: boolean;
+  startDate: string | null;
+  /** Open and the start date has arrived: the start date is locked. */
+  launched: boolean;
+  version: number;
+  updatedAt: string;
+  canEdit: boolean;
+  startChangePhrase: string;
+  history: {
+    id: string;
+    action: TftLaunchAction;
+    at: string;
+    by: string;
+    summary: { from?: string | null; to?: string | null; startDate?: string | null };
+    reason: string | null;
+  }[];
+};
+
+export type TftLaunchUpdate = {
+  expectedVersion: number;
+  open: boolean;
+  startDate: string | null;
+  reason?: string;
+  confirmation?: string;
+};
+
 export type TftAdminQuery = {
   kind?: 'report' | 'exception';
   review?: 'menunggu' | 'dinilai';
@@ -127,6 +157,8 @@ const search = (query: TftAdminQuery) => {
 
 export const tftAdminApi = {
   summary: () => call<{ waiting: number; unreadNotifications: number }>('GET', '/summary'),
+  launch: () => call<TftLaunchSettings>('GET', '/launch'),
+  updateLaunch: (body: TftLaunchUpdate) => call<TftLaunchSettings>('PUT', '/launch', body),
   records: (query: TftAdminQuery = {}) => call<TftAdminRecord[]>('GET', `/records${search(query)}`),
   record: (id: string) => call<TftAdminRecord>('GET', `/records/${encodeURIComponent(id)}`),
   units: (activityId: TftActivityId) =>
@@ -156,8 +188,9 @@ export const tftAdminApi = {
 };
 
 /**
- * Waiting explanations, or null while TFT is off (the API answers 404) or
- * still loading. The menu shows Time for Team only when this is known.
+ * Waiting explanations, or null while loading or unavailable. CARE Admin always
+ * gets an answer (it prepares the launch); a Division Admin only while TFT is
+ * open. The menu shows Time for Team only when this is known.
  */
 export function useTftAdminSummary() {
   const { session } = useAuth();
