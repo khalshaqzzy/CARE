@@ -10,6 +10,8 @@ import { OrganizationDashboard } from '../../src/voices/dashboard';
 // The gate therefore scales concurrency with the runner (same 150 requests,
 // same 3 s budget); the original fixed workload still runs on every runner and
 // stays a hard gate wherever the runner has the calibrated capacity.
+// One core goes to the test process and the OS, so the load scales with the
+// cores left for Postgres: 3 of 4 when calibrated, 1 of 2 on a 2-core runner.
 const BUDGET_MS = 3000;
 const REQUESTS = 150;
 const FIXED_CONCURRENCY = 50;
@@ -17,7 +19,9 @@ const CALIBRATED_CORES = 4;
 const cores = availableParallelism();
 const adaptiveConcurrency = Math.max(
   1,
-  Math.round((FIXED_CONCURRENCY * Math.min(cores, CALIBRATED_CORES)) / CALIBRATED_CORES),
+  Math.round(
+    (FIXED_CONCURRENCY * (Math.min(cores, CALIBRATED_CORES) - 1)) / (CALIBRATED_CORES - 1),
+  ),
 );
 
 // Prisma's default pool is 2 x CPUs + 1; pin the pool the benchmark was
