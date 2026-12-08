@@ -28,7 +28,7 @@ Rehearsed in a temporary detached worktree: `origin/staging` (`c3d368e`) plus th
 
 **Conflicts (2, both mechanical):**
 
-1. `apps/api/prisma/schema.prisma`, model `VoiceHandlingTarget`: staging added `overdueRemindedAt` (ADR-0086); the TFT side only re-aligned the `voice` relation line. Take staging's lines, then `prisma format`.
+1. `apps/api/prisma/schema.prisma`, model `VoiceHandlingTarget`: staging added `overdueRemindedAt` (ADR-0086); the TFT side only re-aligned the `voice` relation line. Take staging's lines. Do not run `prisma format` on the whole file: staging's schema is not format-clean and it would re-align about 150 unrelated lines; the PR 1 schema diff is additions only.
 2. `.agent/sessionHandoff.md`: both sides added entries at the top. Keep both (TFT entries first, then staging's), then Prettier.
 
 **Migrations:** staging's `20261127090000_overdue_daily_reminder` sorts before `20261204090000_time_for_team`; both applied cleanly to an empty database. `prisma migrate diff` (migrations against schema) reports the same pre-existing differences on plain staging and on the merge, none on TFT tables. The TFT migration only creates types, tables, indexes and foreign keys, adds three enum values and two nullable `Attachment` columns; no `DROP`, `TRUNCATE` or type change.
