@@ -78,7 +78,10 @@ export class AuthService {
     }
     if ('firstLoginAccountId' in result) {
       await this.auditLoginFailure(result.firstLoginAccountId ?? null, login);
-      throw badRequest('FIRST_LOGIN_REQUIRED', 'Masuk pertama kali memakai No. Reg dan tanggal lahir.');
+      throw badRequest(
+        'FIRST_LOGIN_REQUIRED',
+        'Masuk pertama kali memakai No. Reg dan tanggal lahir.',
+      );
     }
     return this.completeLogin(result, response);
   }
@@ -109,7 +112,9 @@ export class AuthService {
       this.throttle.consume('login-ip', ip, 50, 15 * 60_000),
       this.throttle.consume('login-account', username, 10, 15 * 60_000),
       // Birth-date guesses get the same budget as Reset Password.
-      ...(birthDate ? [this.throttle.consume('first-login-account', username, 5, 15 * 60_000)] : []),
+      ...(birthDate
+        ? [this.throttle.consume('first-login-account', username, 5, 15 * 60_000)]
+        : []),
     ]);
     const login: LoginAttempt = { method: 'DEFAULT_PASSWORD', ip, userAgent, correlationId };
     const result = await this.prisma.$transaction(async (tx) => {
@@ -151,9 +156,7 @@ export class AuthService {
   }
 
   /** A workforce account that still carries its imported or Admin-reset default password. */
-  private async firstLoginPending(
-    account: UserAccount & { employee?: { noReg: string } | null },
-  ) {
+  private async firstLoginPending(account: UserAccount & { employee?: { noReg: string } | null }) {
     return (
       account.accountKind === AccountKind.WORKFORCE &&
       account.status === AccountStatus.ACTIVE &&

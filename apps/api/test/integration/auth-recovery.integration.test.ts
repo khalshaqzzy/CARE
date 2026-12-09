@@ -137,7 +137,9 @@ describe('Registration-first authentication and recovery', () => {
       .expect(400);
     expect(viaPassword.body.code).toBe('FIRST_LOGIN_REQUIRED');
     expect(viaPassword.headers['set-cookie']).toBeUndefined();
-    expect(await db.session.count({ where: { account: { username: noReg } } })).toBe(sessionsBefore);
+    expect(await db.session.count({ where: { account: { username: noReg } } })).toBe(
+      sessionsBefore,
+    );
     const ok = await start();
     expect(ok.body.next).toBe('CHANGE_PASSWORD');
     const audit = await db.auditEvent.findFirstOrThrow({
