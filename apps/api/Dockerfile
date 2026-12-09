@@ -7,7 +7,7 @@ ARG PATCH_IMAGE=debian:trixie-slim@sha256:a99cfc517144bc59b1978475ec53b46ecabec7
 
 # Signed Debian security packages overlay the frozen distroless runtime.
 FROM ${PATCH_IMAGE} AS runtime-patch
-ARG OPENSSL_VERSION=3.5.9-1~deb13u1
+ARG OPENSSL_VERSION=3.5.10-1~deb13u1
 ARG ZSTD_VERSION=1.5.7+dfsg-1+deb13u1
 ARG ZLIB_VERSION=1:1.3.dfsg+really1.3.1-1+deb13u1
 ARG LIBC_VERSION=2.41-12+deb13u6
