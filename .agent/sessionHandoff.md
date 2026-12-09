@@ -1,5 +1,13 @@
 # CARE Session Handoff
 
+## API glibc overlay — 9 December 2026
+
+**Problem:** CI "Production containers and routing" failed on every pull request: Trivy found CVE-2026-136270 (High) in the distroless API runtime's `libc6` 2.41-12+deb13u4.
+
+**Change (`fix/api-libc6-cve`, from `staging` `625e984`, ADR-0057 addendum of 9 December):** the API patch stage also overlays Debian security `libc6` 2.41-12+deb13u6.
+
+**Checks (local Docker):** API image builds; `libc6` 2.41-12+deb13u6 in the image; Prisma queries PostgreSQL 16.15; Trivy 0.70.0 (HIGH/CRITICAL, repo `.trivyignore`) reports 0. After merge, open PRs (e.g. #146) need `staging` merged in or a rerun.
+
 ## Handover after a late Manager — 3 December 2026
 
 **Problem:** a structural Voice whose Manager missed the window moved to the Deputy/Division Heads, and the Manager then lost Handover. A wrongly routed Voice could not be sent to the right department by the Manager responsible for it.
