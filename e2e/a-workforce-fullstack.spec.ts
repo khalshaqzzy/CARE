@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import type { PrismaClient as PrismaClientType } from '../apps/api/node_modules/@prisma/client';
+import { chooseBirthDate } from './helpers/auth-recovery';
 const { PrismaClient } = createRequire(resolve('apps/api/package.json'))('@prisma/client') as {
   PrismaClient: new () => PrismaClientType;
 };
@@ -30,6 +31,7 @@ test('member full-stack smoke: login, forced password, home and voice detail', a
   });
   await page.getByLabel('No. Reg').fill(USERNAME);
   await page.getByRole('button', { name: 'Lanjutkan' }).click();
+  await confirmBirthDate(page);
 
   // The initial No. Reg password cannot be kept: no app page or API data is
   // reachable until a new password is set.
@@ -56,6 +58,12 @@ test('member full-stack smoke: login, forced password, home and voice detail', a
   await expect(page.getByText('Timeline')).toBeVisible();
 });
 
+// Seeded accounts carry the synthetic birth date 1990-02-28 (ADR-0088).
+async function confirmBirthDate(page: Page) {
+  await chooseBirthDate(page);
+  await page.getByRole('button', { name: 'Lanjutkan' }).click();
+}
+
 async function setNewPassword(page: Page, password: string) {
   await expect(page.getByRole('heading', { name: 'Buat password baru' })).toBeVisible();
   // The required new-password field's accessible name is "Password baru *"; anchor
@@ -79,6 +87,7 @@ test('manager dashboard uses real hierarchy metadata and scoped aggregates', asy
   await page.goto(`${ORIGIN}/login`);
   await page.getByLabel('No. Reg').fill('000003');
   await page.getByRole('button', { name: 'Lanjutkan' }).click();
+  await confirmBirthDate(page);
   await setNewPassword(page, MANAGER_PASSWORD);
   await expect(page.getByRole('button', { name: 'Filter organisasi', exact: true })).toContainText(
     'Department A',
@@ -201,14 +210,18 @@ test('real lifecycle: monitor, process with opening note, close and reporter reo
       await page.goto(`${ORIGIN}/login`);
       await page.getByLabel('No. Reg').fill(username);
       await page.getByRole('button', { name: 'Lanjutkan' }).click();
+      const passwordField = page.getByRole('textbox', { name: 'Password', exact: true });
+      const birthDay = page.getByLabel('Tanggal', { exact: true });
       await expect
         .poll(
           async () =>
             new URL(page.url()).pathname !== '/login' ||
-            (await page.getByRole('textbox', { name: 'Password', exact: true }).isVisible()),
+            (await passwordField.isVisible()) ||
+            (await birthDay.isVisible()),
         )
         .toBe(true);
-      if (new URL(page.url()).pathname === '/login') {
+      if (await birthDay.isVisible()) await confirmBirthDate(page);
+      else if (new URL(page.url()).pathname === '/login') {
         await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
         await page.getByRole('button', { name: 'Masuk' }).click();
       }

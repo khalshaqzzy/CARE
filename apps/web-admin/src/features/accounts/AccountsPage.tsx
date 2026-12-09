@@ -738,7 +738,7 @@ export function AccountsPage() {
         {resetDone ? (
           <div className="admin-reset-result">
             {resetTarget?.accountKind === 'WORKFORCE'
-              ? 'Pengguna masuk dengan No. Reg saja, lalu membuat password baru.'
+              ? 'Dalam 30 menit, pengguna masuk dengan No. Reg saja, lalu membuat password baru.'
               : 'Pengguna masuk dengan username sebagai password, lalu membuat password baru.'}
           </div>
         ) : null}

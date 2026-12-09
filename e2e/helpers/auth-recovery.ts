@@ -8,6 +8,7 @@ export async function mockRecovery(
     union?: boolean;
     tm?: boolean;
     defaultPassword?: boolean;
+    noBirthDate?: boolean;
     error?: boolean;
     rateLimited?: boolean;
   } = {},
@@ -31,6 +32,11 @@ export async function mockRecovery(
     if (path.endsWith('/csrf')) return reply({ token: 'csrf-token' }, 200);
     if (path.endsWith('/login/start')) {
       if (required && !options.union) {
+        if (options.noBirthDate) return reply({ next: 'ADMIN_REQUIRED' });
+        const body = route.request().postDataJSON() as { birthDate?: string };
+        if (!body.birthDate) return reply({ next: 'BIRTH_DATE_REQUIRED' });
+        if (body.birthDate !== '1990-02-28')
+          return reply({ code: 'FIRST_LOGIN_VERIFICATION_FAILED' }, 400);
         loggedIn = true;
         return reply({ next: 'CHANGE_PASSWORD', session: current() });
       }

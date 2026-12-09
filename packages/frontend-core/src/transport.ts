@@ -75,9 +75,12 @@ export function createCareTransport({
       csrfToken = null;
       return data;
     },
-    async startLogin(noReg: string): Promise<components['schemas']['LoginStartResponse']> {
+    async startLogin(
+      noReg: string,
+      birthDate?: string,
+    ): Promise<components['schemas']['LoginStartResponse']> {
       const { data, error, response } = await client.POST('/api/v1/auth/login/start', {
-        body: { noReg },
+        body: birthDate ? { noReg, birthDate } : { noReg },
       });
       if (!data) throw normalizeApiError(error, response.status);
       if (data.next === 'CHANGE_PASSWORD') csrfToken = null;

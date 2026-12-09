@@ -627,6 +627,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "format": "date"
                   }
                 }
               }
@@ -33400,7 +33404,9 @@
               "next": {
                 "type": "string",
                 "enum": [
-                  "PASSWORD_REQUIRED"
+                  "PASSWORD_REQUIRED",
+                  "BIRTH_DATE_REQUIRED",
+                  "ADMIN_REQUIRED"
                 ]
               }
             }

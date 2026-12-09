@@ -27,6 +27,7 @@ import {
   environmentAiConfig,
   fingerprintAiSecret,
 } from '../ai/runtime-config.service';
+import { FIRST_LOGIN_WINDOW_MS } from '../auth/first-login';
 
 const routePicBody = z
   .object({
@@ -840,7 +841,15 @@ export class AdminService {
         });
         await tx.userAccount.update({
           where: { id },
-          data: { passwordHash, passwordChangeRequired: true },
+          data: {
+            passwordHash,
+            passwordChangeRequired: true,
+            // The employee may sign in with only the No. Reg for a short while (ADR-0088).
+            firstLoginWindowUntil:
+              account.accountKind === AccountKind.WORKFORCE
+                ? new Date(Date.now() + FIRST_LOGIN_WINDOW_MS)
+                : null,
+          },
         });
         await tx.session.updateMany({
           where: { accountId: id, revokedAt: null },

@@ -58,7 +58,10 @@ export class AuthController {
     schema: {
       type: 'object',
       required: ['noReg'],
-      properties: { noReg: { type: 'string', minLength: 1, maxLength: 64 } },
+      properties: {
+        noReg: { type: 'string', minLength: 1, maxLength: 64 },
+        birthDate: { type: 'string', format: 'date' },
+      },
     },
   })
   startLogin(
