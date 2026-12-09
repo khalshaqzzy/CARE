@@ -1,5 +1,15 @@
 # CARE Session Handoff
 
+## API OpenSSL 3.5.10 — 9 December 2026
+
+**Problem:** two Trivy exceptions (CVE-2026-107494, CVE-2026-124709, OpenSSL QUIC denial of service) expired on 31 December 2026; Debian has now published the fix.
+
+**Change (`fix/api-openssl-3510`, from `staging` `5ee11ff`, ADR-0057 addendum of 9 December):** the API patch stage overlays `libssl3t64`/`openssl-provider-legacy` 3.5.10-1~deb13u1; both IDs leave `.trivyignore` and `.agent/securityExceptions.json`. The go-jose exception (CVE-2026-116587) stays because Trivy still reports no fix.
+
+**Checks (local Docker):** API image builds; dpkg status lists OpenSSL 3.5.10-1~deb13u1 and `libc6` 2.41-12+deb13u6; Prisma queries PostgreSQL 16.15; Trivy 0.70.0 reports 0 High/Critical with the repository `.trivyignore`.
+
+**Next:** decide on the go-jose exception before 31 December 2026 (extend with rationale, or a Caddy release without go-jose v3).
+
 ## API glibc overlay — 9 December 2026
 
 **Problem:** CI "Production containers and routing" failed on every pull request: Trivy found CVE-2026-136270 (High) in the distroless API runtime's `libc6` 2.41-12+deb13u4.
