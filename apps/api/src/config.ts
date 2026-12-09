@@ -48,6 +48,8 @@ const schema = z.object({
     .regex(/^[0-9a-f]{64}$/)
     .optional()
     .or(z.literal('')),
+  /** Division whose members may also choose the PAD-only places. */
+  TFT_PAD_DIVISION: z.string().min(1).default('Plant Administration Div'),
 });
 
 type ParsedConfig = z.infer<typeof schema>;
