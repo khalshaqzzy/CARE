@@ -115,3 +115,16 @@ exceptions until 31 December 2026.
 Checks: the full API image builds, Prisma queries PostgreSQL 16.15 through the
 patched runtime, and Trivy 0.70.0 reports 0 High/Critical with the repository
 `.trivyignore`.
+
+## 9 December 2026: glibc overlay
+
+Trivy reported CVE-2026-136270 (High, `OUTPUT_CHARSET` not sanitized) in
+`libc6` 2.41-12+deb13u4, which the frozen distroless runtime ships. Debian
+security publishes the fix in `libc6` 2.41-12+deb13u6. The API patch stage now
+overlays that package the same way as OpenSSL, zstd and zlib, so every open pull
+request stops failing "Production containers and routing" on it. No exception
+is added.
+
+Checks: the API image builds, its dpkg status lists `libc6` 2.41-12+deb13u6,
+Prisma queries PostgreSQL 16.15 through the patched runtime, and Trivy 0.70.0
+reports 0 High/Critical with the repository `.trivyignore`.
