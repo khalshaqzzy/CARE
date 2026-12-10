@@ -55,9 +55,7 @@ test('first login asks the birth date and rejects a wrong one (ADR-0088)', async
   await page.getByLabel('Bulan', { exact: true }).selectOption('02');
   await page.getByLabel('Tanggal', { exact: true }).selectOption('28');
   await page.getByRole('button', { name: 'Lanjutkan' }).click();
-  await expect(
-    page.getByText('Tanggal lahir tidak sesuai. Periksa kembali data Anda.'),
-  ).toBeVisible();
+  await expect(page.getByText('Data tidak sesuai. Butuh bantuan? Hubungi Admin.')).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('Tahun', { exact: true }).selectOption('1990');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

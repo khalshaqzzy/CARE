@@ -86,11 +86,11 @@ New passwords (first login, change password, recovery) must:
 
 - be 8 to 128 characters long, with no composition rules (no forced digits or symbols);
 - contain no spaces or other whitespace, so an accidental tap on the space bar cannot become part of the password. The form says so: "Password tidak boleh mengandung spasi". Existing passwords that contain spaces still sign in;
-- not appear in a bundled list of about 10,000 common passwords, checked offline on the server;
+- not appear in a bundled list of common passwords (global and Indonesian), including their digit, symbol and leetspeak variants, checked offline on the server;
 - not contain the account's No. Reg, the birth date in any common format, or the employee's name;
 - not be a repeated or trivial pattern (`aaaaaaaa`, `12121212`).
 
-CARE Admin passwords need at least 12 characters. The PWA shows a strength hint, but the hint is not a rule.
+Admin app accounts (CARE Admin and Division Admin) need at least 12 characters. The PWA shows a strength bar (Lemah, Cukup, Kuat) and a checklist of the three rules while the employee types. These are hints only; the API decides.
 
 Existing passwords are never reset. When an employee signs in with a password that fails this policy, the API sets a weak-password flag. After that sign-in the PWA shows a dismissable popup asking the employee to update the password; "Nanti saja" hides it for 7 days. The plaintext is checked only in memory during sign-in and is never stored or logged. Employees who sign in with a passkey are not prompted.
 

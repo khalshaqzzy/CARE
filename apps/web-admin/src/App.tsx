@@ -307,7 +307,7 @@ function ChangePasswordPage() {
               type="password"
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
-              minLength={6}
+              minLength={12}
               maxLength={128}
               required
             />

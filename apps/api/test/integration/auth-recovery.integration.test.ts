@@ -159,16 +159,21 @@ describe('Registration-first authentication and recovery', () => {
       .send({ noReg, birthDate: dob })
       .expect(429);
   });
-  it('sends accounts without a birth date to Admin; an Admin reset window allows the No. Reg alone once', async () => {
+  it('treats accounts without a birth date like any other failure; an Admin reset window allows the No. Reg alone once', async () => {
     const account = await db.userAccount.findUniqueOrThrow({ where: { username: noReg } });
     await db.employee.update({ where: { id: account.employeeId! }, data: { birthDate: null } });
-    expect((await start()).body).toEqual({ next: 'ADMIN_REQUIRED' });
-    expect((await start(noReg, null)).body).toEqual({ next: 'ADMIN_REQUIRED' });
+    // No ADMIN_REQUIRED hint: the account looks like every other never-activated one (VAPT N3).
+    expect((await start(noReg, null)).body).toEqual({ next: 'BIRTH_DATE_REQUIRED' });
+    const missing = await request(app.getHttpServer())
+      .post('/api/v1/auth/login/start')
+      .send({ noReg, birthDate: dob })
+      .expect(400);
+    expect(missing.body.code).toBe('FIRST_LOGIN_VERIFICATION_FAILED');
     await db.userAccount.update({
       where: { username: noReg },
       data: { firstLoginWindowUntil: new Date(Date.now() - 1_000) },
     });
-    expect((await start(noReg, null)).body).toEqual({ next: 'ADMIN_REQUIRED' });
+    expect((await start(noReg, null)).body).toEqual({ next: 'BIRTH_DATE_REQUIRED' });
     await db.userAccount.update({
       where: { username: noReg },
       data: { firstLoginWindowUntil: new Date(Date.now() + 60_000) },
@@ -178,7 +183,7 @@ describe('Registration-first authentication and recovery', () => {
     const after = await db.userAccount.findUniqueOrThrow({ where: { username: noReg } });
     expect(after.firstLoginWindowUntil).toBeNull();
     expect(after.version).toBe(account.version);
-    expect((await start(noReg, null)).body).toEqual({ next: 'ADMIN_REQUIRED' });
+    expect((await start(noReg, null)).body).toEqual({ next: 'BIRTH_DATE_REQUIRED' });
     const audit = await db.auditEvent.findFirstOrThrow({
       where: { action: 'USER_LOGIN', result: 'SUCCESS', resourceId: account.id },
       orderBy: { occurredAt: 'desc' },
@@ -202,13 +207,53 @@ describe('Registration-first authentication and recovery', () => {
       .send({ newPassword: 'union-secret' })
       .expect(400);
     expect((await start(' TM990001 ')).body.next).toBe('CHANGE_PASSWORD');
-    for (const identifier of ['recovery-admin', 'missing-account'])
+    await db.userAccount.update({ where: { username: noReg }, data: { status: 'INACTIVE' } });
+    // Admin, unknown and inactive identifiers answer exactly like a never-activated
+    // account, then fail with the same generic error (VAPT N3).
+    for (const identifier of ['recovery-admin', 'missing-account', noReg]) {
+      expect((await start(identifier, null)).body).toEqual({ next: 'BIRTH_DATE_REQUIRED' });
+      const failed = await request(app.getHttpServer())
+        .post('/api/v1/auth/login/start')
+        .send({ noReg: identifier, birthDate: dob })
+        .expect(400);
+      expect(failed.body.code).toBe('FIRST_LOGIN_VERIFICATION_FAILED');
+      expect(failed.headers['set-cookie']).toBeUndefined();
+    }
+  });
+  it('shares one birth-date budget between first login and reset, with a daily cap', async () => {
+    const wrong = (path: string, i: number) =>
+      request(app.getHttpServer())
+        .post(`/api/v1/auth/${path}`)
+        .send({ noReg, birthDate: `1980-01-0${i + 1}` })
+        .expect(400);
+    for (let i = 0; i < 3; i += 1) await wrong('password-reset', i);
+    for (let i = 3; i < 5; i += 1) await wrong('login/start', i);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login/start')
+      .send({ noReg, birthDate: dob })
+      .expect(429);
+    // A new 15-minute window gives 5 more guesses, but the day allows 10 in total.
+    const expireWindow = () =>
+      db.requestThrottle.updateMany({
+        where: { bucket: 'birth-date-account' },
+        data: { expiresAt: new Date(Date.now() - 1_000) },
+      });
+    await expireWindow();
+    for (let i = 0; i < 5; i += 1) await wrong('login/start', i);
+    await expireWindow();
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login/start')
+      .send({ noReg, birthDate: dob })
+      .expect(429);
+  });
+  it('counts only failed birth dates: a correct first login gives its attempt back', async () => {
+    for (let i = 0; i < 4; i += 1)
       await request(app.getHttpServer())
         .post('/api/v1/auth/login/start')
-        .send({ noReg: identifier })
+        .send({ noReg, birthDate: `1980-01-0${i + 1}` })
         .expect(400);
-    await db.userAccount.update({ where: { username: noReg }, data: { status: 'INACTIVE' } });
-    await request(app.getHttpServer()).post('/api/v1/auth/login/start').send({ noReg }).expect(400);
+    expect((await start()).body.next).toBe('CHANGE_PASSWORD');
+    expect((await start()).body.next).toBe('CHANGE_PASSWORD');
   });
   it('resets only matching DOB, revokes all sessions/push, and never returns DOB or a login cookie', async () => {
     const initial = await start();

@@ -139,7 +139,7 @@ export class AuthController {
       required: ['newPassword'],
       properties: {
         currentPassword: { type: 'string' },
-        newPassword: { type: 'string', minLength: 6, maxLength: 128 },
+        newPassword: { type: 'string', minLength: 8, maxLength: 128 },
       },
     },
   })

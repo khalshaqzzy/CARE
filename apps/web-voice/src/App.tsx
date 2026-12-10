@@ -52,6 +52,8 @@ import { setPushOptedOut } from './lib/push';
 import { AccountPage } from './features/account/AccountPage';
 import { AwayPage } from './features/account/AwayPage';
 import { LogoutDialog } from './features/account/LogoutDialog';
+import { WeakPasswordPrompt } from './features/account/WeakPasswordPrompt';
+import { PasswordStrength } from './features/account/password-strength';
 import { CreateVoicePage } from './features/create/CreateVoicePage';
 import { DraftPreviewPage } from './features/create/DraftPreviewPage';
 import { SubmittedVoicePage } from './features/create/SubmittedVoicePage';
@@ -436,12 +438,27 @@ function LoginPage() {
   );
 }
 
+const passwordPolicyCodes = new Set([
+  'PASSWORD_TOO_SHORT',
+  'PASSWORD_TOO_LONG',
+  'PASSWORD_HAS_WHITESPACE',
+  'PASSWORD_TOO_COMMON',
+  'PASSWORD_HAS_PERSONAL_DATA',
+]);
+
 function passwordChangeFailureMessage(cause: unknown) {
   if (typeof cause === 'object' && cause) {
     const failure = cause as { code?: unknown; kind?: unknown; message?: unknown };
     if (failure.code === 'CURRENT_PASSWORD_INVALID') return 'Password saat ini tidak sesuai.';
     if (failure.code === 'PASSWORD_REUSE')
       return 'Password baru tidak boleh sama dengan username atau password sebelumnya.';
+    // Password policy codes (ADR-0089 §7) carry a short Indonesian message from the API.
+    if (
+      typeof failure.code === 'string' &&
+      passwordPolicyCodes.has(failure.code) &&
+      typeof failure.message === 'string'
+    )
+      return failure.message;
     if (failure.kind === 'rate-limited')
       return 'Terlalu banyak percobaan. Silakan coba lagi nanti.';
     if (failure.kind === 'offline' && typeof failure.message === 'string') return failure.message;
@@ -496,7 +513,6 @@ function ChangePasswordPage() {
   }
   // A required WORKFORCE change still on the initial No. Reg password needs no current password.
   const omitCurrent = session.passwordChangeRequired && session.account.accountKind === 'WORKFORCE';
-  const identifierLabel = session.account.accountKind === 'WORKFORCE' ? 'No. Reg' : 'username';
   return (
     <main className="auth-layout auth-layout--password">
       <section className="auth-brand auth-brand--security">
@@ -543,16 +559,20 @@ function ChangePasswordPage() {
             ) : null}
             <PasswordInput
               label="Password baru"
-              helperText={`Minimal 6 karakter, tidak sama dengan ${identifierLabel}${
-                omitCurrent ? '' : ' dan password sebelumnya'
-              }.`}
               autoComplete="new-password"
               leading={<Lock size={18} />}
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
-              minLength={6}
+              minLength={8}
               maxLength={128}
               required
+            />
+            <PasswordStrength
+              value={newPassword}
+              identifiers={[session.account.username]}
+              name={
+                session.account.accountKind === 'WORKFORCE' ? session.account.displayName : null
+              }
             />
             <PasswordInput
               label="Konfirmasi password baru"
@@ -789,6 +809,7 @@ function WorkforceShell() {
       <PushAutoEnable />
       <AppBadgeSync />
       <Outlet />
+      {current === 'home' ? <WeakPasswordPrompt /> : null}
       <LogoutDialog open={confirmLogout} onOpenChange={setConfirmLogout} />
     </AppShell>
   );

@@ -90,9 +90,10 @@ describe('Login tracking', () => {
   it('writes sanitized USER_LOGIN events without leaking unknown identifiers or passwords', async () => {
     await login('lt-a1', 'wrong-secret').expect(401);
     await login('ghost-user', 'ghost-secret').expect(401);
+    // An unknown No. Reg is asked for a birth date like any other account, then fails.
     await request(app.getHttpServer())
       .post('/api/v1/auth/login/start')
-      .send({ noReg: 'ghost-noreg' })
+      .send({ noReg: 'ghost-noreg', birthDate: '1990-01-01' })
       .expect(400);
     const failures = await loginEvents();
     expect(failures.map((event) => [event.result, event.resourceId, event.summary])).toEqual([

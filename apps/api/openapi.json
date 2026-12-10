@@ -1434,7 +1434,7 @@
                   },
                   "newPassword": {
                     "type": "string",
-                    "minLength": 6,
+                    "minLength": 8,
                     "maxLength": 128
                   }
                 }
@@ -33454,7 +33454,8 @@
           "capabilities",
           "scopes",
           "sessionId",
-          "passwordChangeRequired"
+          "passwordChangeRequired",
+          "passwordUpdateSuggested"
         ],
         "properties": {
           "account": {
@@ -33517,6 +33518,9 @@
           },
           "passwordChangeRequired": {
             "type": "boolean"
+          },
+          "passwordUpdateSuggested": {
+            "type": "boolean"
           }
         }
       },
@@ -33531,6 +33535,7 @@
           "scopes",
           "sessionId",
           "passwordChangeRequired",
+          "passwordUpdateSuggested",
           "employee"
         ],
         "properties": {
@@ -33593,6 +33598,9 @@
             "format": "uuid"
           },
           "passwordChangeRequired": {
+            "type": "boolean"
+          },
+          "passwordUpdateSuggested": {
             "type": "boolean"
           },
           "employee": {

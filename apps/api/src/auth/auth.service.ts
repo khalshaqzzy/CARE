@@ -11,16 +11,55 @@ import { PrismaService } from '../prisma.service';
 import type { AuthActor } from './auth.types';
 import { PolicyService } from './policy.service';
 import { initialSessionExpiry, setSessionCookie } from './session-policy';
-import { ThrottleService } from './throttle.service';
+import { passwordPolicyMessages, passwordPolicyViolation } from './password-policy';
+import { type ThrottleRule, ThrottleService } from './throttle.service';
 
 const loginSchema = z.object({
   username: z.string().trim().min(1).max(64),
   password: z.string().min(1).max(128),
 });
+// Length and content rules live in password-policy.ts so they can name the owner.
 const passwordSchema = z.object({
   currentPassword: z.string().min(1).max(128).optional(),
-  newPassword: z.string().min(6).max(128),
+  newPassword: z.string().min(1).max(256),
 });
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** Password guesses: per IP, per (account, IP) and a looser cap per account (ADR-0089). */
+function passwordRules(username: string, ip: string): ThrottleRule[] {
+  return [
+    { bucket: 'login-ip', identifier: ip, limit: 50, windowMs: 15 * MINUTE },
+    {
+      bucket: 'login-account-ip',
+      identifier: `${username}:${ip}`,
+      limit: 10,
+      windowMs: 15 * MINUTE,
+    },
+    { bucket: 'login-account', identifier: username, limit: 50, windowMs: HOUR },
+  ];
+}
+
+/** Birth-date guesses share one budget across first login and reset (ADR-0089, VAPT N1). */
+function birthDateRules(username: string): ThrottleRule[] {
+  return [
+    { bucket: 'birth-date-account', identifier: username, limit: 5, windowMs: 15 * MINUTE },
+    { bucket: 'birth-date-account-day', identifier: username, limit: 10, windowMs: DAY },
+  ];
+}
+
+// Unknown accounts still pay for one argon2 verify, so response time does not
+// reveal whether an account exists (VAPT F3).
+let dummyHash: Promise<string> | undefined;
+const dummyPasswordHash = () =>
+  (dummyHash ??= hash(randomToken(), {
+    type: 2,
+    memoryCost: 19_456,
+    timeCost: 2,
+    parallelism: 1,
+  }));
 
 const identifierSchema = z.object({ noReg: z.string().trim().min(1).max(64) });
 
@@ -52,26 +91,33 @@ export class AuthService {
     const parsed = loginSchema.safeParse(input);
     if (!parsed.success) throw badRequest('VALIDATION_ERROR', 'Invalid credentials');
     const username = parsed.data.username.toLocaleLowerCase('en-US');
-    await Promise.all([
-      this.throttle.consume('login-ip', ip, 50, 15 * 60_000),
-      this.throttle.consume('login-account', username, 10, 15 * 60_000),
-    ]);
+    const rules = passwordRules(username, ip);
+    await this.throttle.consumeAll(rules);
     const login = { method: 'PASSWORD' as const, ip, userAgent, correlationId };
     const result = await this.prisma.$transaction(async (tx) => {
       const account = await this.lockAccount(tx, username);
-      if (
-        !account ||
-        account.status === AccountStatus.INACTIVE ||
-        !(await verify(account.passwordHash, parsed.data.password))
-      )
+      const valid = await verify(
+        account?.passwordHash ?? (await dummyPasswordHash()),
+        parsed.data.password,
+      );
+      if (!account || account.status === AccountStatus.INACTIVE || !valid)
         return { failedAccountId: account?.id ?? null };
       // A never-activated employee's default password is the public No. Reg:
       // they must go through login/start and prove their birth date (ADR-0088).
       if (await this.firstLoginPending(account)) return { firstLoginAccountId: account.id };
+      // Flag a sign-in password that the new policy would refuse; the PWA then
+      // suggests a change. The plaintext is checked here only (ADR-0089 §7).
+      const weak = passwordPolicyViolation(parsed.data.password, this.passwordOwner(account));
+      if (!!weak !== !!account.weakPasswordAt) {
+        account.weakPasswordAt = weak ? new Date() : null;
+        await tx.$executeRaw`UPDATE "UserAccount" SET "weakPasswordAt" = ${account.weakPasswordAt} WHERE "id" = ${account.id}::uuid`;
+      }
       const created = await this.createSession(tx, account, ip, userAgent);
       await this.recordLogin(tx, created, login);
       return created;
     });
+    if (!('failedAccountId' in result) && !('firstLoginAccountId' in result))
+      await this.throttle.refund(rules);
     if ('failedAccountId' in result) {
       await this.auditLoginFailure(result.failedAccountId ?? null, login);
       throw unauthorized();
@@ -108,46 +154,52 @@ export class AuthService {
     const rawBirthDate = (input as { birthDate?: unknown }).birthDate;
     const birthDate = rawBirthDate === undefined ? undefined : parseBirthDate(rawBirthDate);
     if (birthDate === null) throw badRequest('VALIDATION_ERROR', 'Pilih tanggal lahir yang valid.');
-    await Promise.all([
-      this.throttle.consume('login-ip', ip, 50, 15 * 60_000),
-      this.throttle.consume('login-account', username, 10, 15 * 60_000),
-      // Birth-date guesses get the same budget as Reset Password.
-      ...(birthDate
-        ? [this.throttle.consume('first-login-account', username, 5, 15 * 60_000)]
-        : []),
-    ]);
+    // A generous per-IP cap on identifier probes; birth-date guesses also count
+    // against the shared per-account budget and the per-IP failure budget.
+    await this.throttle.consume('login-start-ip', ip, 300, 15 * MINUTE);
+    const rules: ThrottleRule[] = birthDate
+      ? [
+          ...birthDateRules(username),
+          { bucket: 'login-ip', identifier: ip, limit: 50, windowMs: 15 * MINUTE },
+        ]
+      : [];
+    await this.throttle.consumeAll(rules);
     const login: LoginAttempt = { method: 'DEFAULT_PASSWORD', ip, userAgent, correlationId };
     const result = await this.prisma.$transaction(async (tx) => {
       const account = await this.lockAccount(tx, username);
-      if (
-        !account ||
-        account.status === AccountStatus.INACTIVE ||
-        adminKinds.has(account.accountKind)
-      )
-        return { failedAccountId: account?.id ?? null };
-      if (!(await this.firstLoginPending(account))) return { next: 'PASSWORD_REQUIRED' as const };
-      if (account.firstLoginWindowUntil && account.firstLoginWindowUntil > new Date()) {
+      // Unknown, inactive and Admin identifiers, and accounts without a birth
+      // date on file, all look like a never-activated account: they are asked
+      // for a birth date and then fail with the same error (VAPT N3).
+      const usable =
+        account && account.status !== AccountStatus.INACTIVE && !adminKinds.has(account.accountKind)
+          ? account
+          : null;
+      if (usable && !(await this.firstLoginPending(usable)))
+        return { next: 'PASSWORD_REQUIRED' as const };
+      if (usable?.firstLoginWindowUntil && usable.firstLoginWindowUntil > new Date()) {
         login.verification = 'ADMIN_WINDOW';
       } else {
-        const onFile = account.employee?.birthDate?.toISOString().slice(0, 10);
-        if (!onFile) return { next: 'ADMIN_REQUIRED' as const };
         if (!birthDate) return { next: 'BIRTH_DATE_REQUIRED' as const };
-        if (birthDate !== onFile) return { failedAccountId: account.id, birthDateMismatch: true };
+        const onFile = usable?.employee?.birthDate?.toISOString().slice(0, 10);
+        if (!usable || !onFile || birthDate !== onFile)
+          return { failedAccountId: account?.id ?? null };
         login.verification = 'BIRTH_DATE';
       }
       // The Admin window is single-use. Raw SQL keeps the account version unchanged.
-      if (account.firstLoginWindowUntil)
-        await tx.$executeRaw`UPDATE "UserAccount" SET "firstLoginWindowUntil" = NULL WHERE "id" = ${account.id}::uuid`;
-      const created = await this.createSession(tx, account, ip, userAgent);
+      if (usable.firstLoginWindowUntil)
+        await tx.$executeRaw`UPDATE "UserAccount" SET "firstLoginWindowUntil" = NULL WHERE "id" = ${usable.id}::uuid`;
+      const created = await this.createSession(tx, usable, ip, userAgent);
       await this.recordLogin(tx, created, login);
       return created;
     });
     if ('failedAccountId' in result) {
       await this.auditLoginFailure(result.failedAccountId ?? null, login);
-      if ('birthDateMismatch' in result)
-        throw badRequest('FIRST_LOGIN_VERIFICATION_FAILED', 'Tanggal lahir tidak sesuai.');
-      throw badRequest('LOGIN_IDENTIFIER_INVALID', 'Periksa No. Reg atau username Anda.');
+      throw badRequest(
+        'FIRST_LOGIN_VERIFICATION_FAILED',
+        'Data tidak sesuai. Butuh bantuan? Hubungi Admin.',
+      );
     }
+    await this.throttle.refund(rules);
     if ('next' in result) return { next: result.next };
     return {
       next: 'CHANGE_PASSWORD' as const,
@@ -285,10 +337,11 @@ export class AuthService {
 
   async resetPassword(input: unknown, ip: string, correlationId: string) {
     const username = this.identifier(input);
-    await Promise.all([
-      this.throttle.consume('password-reset-ip', ip, 30, 15 * 60_000),
-      this.throttle.consume('password-reset-account', username, 5, 15 * 60_000),
-    ]);
+    const rules: ThrottleRule[] = [
+      { bucket: 'password-reset-ip', identifier: ip, limit: 30, windowMs: 15 * MINUTE },
+      ...birthDateRules(username),
+    ];
+    await this.throttle.consumeAll(rules);
     const birthDate = parseBirthDate((input as { birthDate?: unknown }).birthDate);
     if (!birthDate) throw badRequest('VALIDATION_ERROR', 'Pilih tanggal lahir yang valid.');
     await this.prisma.$transaction(async (tx) => {
@@ -336,6 +389,7 @@ export class AuthService {
         },
       });
     });
+    await this.throttle.refund(rules);
     return { success: true };
   }
   async logout(actor: AuthActor, response: Response) {
@@ -407,6 +461,11 @@ export class AuthService {
           : !(await verify(account.passwordHash, parsed.data.currentPassword))
       )
         throw badRequest('CURRENT_PASSWORD_INVALID', 'Current password is incorrect');
+      const violation = passwordPolicyViolation(
+        parsed.data.newPassword,
+        this.passwordOwner(account),
+      );
+      if (violation) throw badRequest(violation, passwordPolicyMessages[violation]);
       if (
         parsed.data.newPassword.toLocaleLowerCase('en-US') === account.username ||
         (await verify(account.passwordHash, parsed.data.newPassword))
@@ -423,7 +482,7 @@ export class AuthService {
       });
       await tx.userAccount.update({
         where: { id: account.id },
-        data: { passwordHash, passwordChangeRequired: false },
+        data: { passwordHash, passwordChangeRequired: false, weakPasswordAt: null },
       });
       await tx.session.updateMany({
         where: { accountId: account.id, id: { not: actor.sessionId }, revokedAt: null },
@@ -440,6 +499,21 @@ export class AuthService {
     });
     return { success: true };
   }
+
+  private passwordOwner(
+    account: UserAccount & {
+      employee?: { noReg: string; name: string; birthDate: Date | null } | null;
+    },
+  ) {
+    return {
+      accountKind: account.accountKind,
+      username: account.username,
+      noReg: account.employee?.noReg ?? null,
+      employeeName: account.employee?.name ?? null,
+      birthDate: account.employee?.birthDate ?? null,
+    };
+  }
+
   private sessionShape(
     account: {
       id: string;
@@ -447,6 +521,7 @@ export class AuthService {
       displayName: string;
       accountKind: AccountKind;
       status: AccountStatus;
+      weakPasswordAt?: Date | null;
     },
     principal: AuthActor,
   ) {
@@ -475,6 +550,8 @@ export class AuthService {
       },
       sessionId: principal.sessionId,
       passwordChangeRequired: principal.passwordRestricted,
+      // The last password sign-in used a password the policy now refuses (ADR-0089 §7).
+      passwordUpdateSuggested: !!account.weakPasswordAt,
     };
   }
 
