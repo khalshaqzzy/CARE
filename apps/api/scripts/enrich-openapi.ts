@@ -853,6 +853,7 @@ const sessionBaseSchema = {
     'scopes',
     'sessionId',
     'passwordChangeRequired',
+    'passwordUpdateSuggested',
   ],
   properties: {
     account: { $ref: '#/components/schemas/SessionAccount' },
@@ -880,6 +881,7 @@ const sessionBaseSchema = {
     },
     sessionId: { type: 'string', format: 'uuid' },
     passwordChangeRequired: { type: 'boolean' },
+    passwordUpdateSuggested: { type: 'boolean' },
   },
 };
 

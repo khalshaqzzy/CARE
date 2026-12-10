@@ -1,5 +1,20 @@
 # CARE Session Handoff
 
+## Account hardening, step 1 — 10 December 2026
+
+**Problem:** VAPT retest (9–10 December): birth-date guesses had two independent budgets (about 960 per account per day, N1); pre-authentication answers revealed account state (N3); `login()` skipped argon2 for unknown accounts (F3); account buckets let anyone lock another employee out (F6); passwords needed only 6 characters (F5).
+
+**Change (`feat/auth-recovery-hardening`, from `origin/staging` c4398a0, ADR-0089 step 1):**
+
+- Throttle: one birth-date budget shared by `login/start` and `password-reset` (5 per 15 minutes, 10 per day per account); password login limited per (account, IP) 10/15 min plus 50 per hour per account and 50/15 min per IP. Attempts are counted up front and given back on success, and a refused attempt uses no other budget.
+- `login()` verifies a dummy argon2 hash for unknown accounts. `login/start` answers unknown, inactive and Admin identifiers, and accounts without a birth date, like a never-activated account (`BIRTH_DATE_REQUIRED`, then 400 `FIRST_LOGIN_VERIFICATION_FAILED` "Data tidak sesuai. Butuh bantuan? Hubungi Admin."). `ADMIN_REQUIRED` is no longer sent. `PASSWORD_REQUIRED` still marks activated accounts until the login screen changes in a later step.
+- Password policy (`auth/password-policy.ts`): 8 characters (12 for Admin app accounts), no whitespace, no common passwords or variants, no trivial patterns, no No. Reg, birth date or employee name. New error codes `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_HAS_WHITESPACE`, `PASSWORD_TOO_COMMON`, `PASSWORD_HAS_PERSONAL_DATA`.
+- Weak existing passwords are never reset: a password sign-in that fails the policy sets `UserAccount.weakPasswordAt` (migration `20261210090000_weak_password_flag`), the session reports `passwordUpdateSuggested`, and the PWA Home shows a dismissable popup ("Nanti saja" = 7 days). The change-password form shows a strength bar and a rule checklist.
+
+**Checks (local, Windows):** typecheck and lint all packages; unit tests: API 182, web-voice 169, frontend-core 16, ui 26, web-admin 2; API integration + security 240/241 (the one failure is the known local `admin-safety` reset-replay transaction-start timeout); PWA compatibility gate passes (main gzip 150,766 bytes). Previews in the main checkout `docs/preview-weak-password/` (not committed).
+
+**Next:** PR to `staging`. ADR-0089 steps 2–4 (Browser ID risk scoring, CARE Admin activation codes and removal of the birth-date reset, passkeys).
+
 ## API OpenSSL 3.5.10 — 9 December 2026
 
 **Problem:** two Trivy exceptions (CVE-2026-107494, CVE-2026-124709, OpenSSL QUIC denial of service) expired on 31 December 2026; Debian has now published the fix.

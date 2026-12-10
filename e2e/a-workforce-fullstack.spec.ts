@@ -10,7 +10,7 @@ const { PrismaClient } = createRequire(resolve('apps/api/package.json'))('@prism
 const ORIGIN = 'http://127.0.0.1:4173';
 const USERNAME = '000128';
 const NEW_PASSWORD = 'care-member-e2e-123';
-const MANAGER_PASSWORD = 'care-manager-e2e-123';
+const MANAGER_PASSWORD = 'care-dept-e2e-123';
 const enabled = process.env.FULLSTACK_E2E === '1';
 
 // The seeded member `00000128` (Budi Santoso) starts with passwordChangeRequired.

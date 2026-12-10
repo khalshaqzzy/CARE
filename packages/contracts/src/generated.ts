@@ -3674,6 +3674,7 @@ export interface components {
             /** Format: uuid */
             sessionId: string;
             passwordChangeRequired: boolean;
+            passwordUpdateSuggested: boolean;
         };
         SessionResponse: {
             account: components["schemas"]["SessionAccount"];
@@ -3688,6 +3689,7 @@ export interface components {
             /** Format: uuid */
             sessionId: string;
             passwordChangeRequired: boolean;
+            passwordUpdateSuggested: boolean;
             /** @description Authoritative employee snapshot returned by the session endpoint. */
             employee: components["schemas"]["SessionEmployee"] | null;
         };
