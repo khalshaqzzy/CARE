@@ -11,7 +11,7 @@
 - Password policy (`auth/password-policy.ts`): 8 characters (12 for Admin app accounts), no whitespace, no common passwords or variants, no trivial patterns, no No. Reg, birth date or employee name. New error codes `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_HAS_WHITESPACE`, `PASSWORD_TOO_COMMON`, `PASSWORD_HAS_PERSONAL_DATA`.
 - Weak existing passwords are never reset: a password sign-in that fails the policy sets `UserAccount.weakPasswordAt` (migration `20261210090000_weak_password_flag`), the session reports `passwordUpdateSuggested`, and the PWA Home shows a dismissable popup ("Nanti saja" = 7 days). The change-password form shows a strength bar and a rule checklist.
 
-**Checks (local, Windows):** typecheck and lint all packages; unit tests: API 182, web-voice 169, frontend-core 16, ui 26, web-admin 2; integration: `auth-recovery`, `auth-hardening`, `login-tracking`, `api`, `division-admin` pass (35); `admin-safety` reset replay hits the known local transaction-start timeout. Previews in the main checkout `docs/preview-weak-password/` (not committed).
+**Checks (local, Windows):** typecheck and lint all packages; unit tests: API 182, web-voice 169, frontend-core 16, ui 26, web-admin 2; API integration + security 240/241 (the one failure is the known local `admin-safety` reset-replay transaction-start timeout); PWA compatibility gate passes (main gzip 150,766 bytes). Previews in the main checkout `docs/preview-weak-password/` (not committed).
 
 **Next:** PR to `staging`. ADR-0089 steps 2–4 (Browser ID risk scoring, CARE Admin activation codes and removal of the birth-date reset, passkeys).
 
