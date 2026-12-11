@@ -294,6 +294,10 @@ model UserAccount {
   passwordChangeRequired   Boolean                        @default(true)
   version                  Int                            @default(1)
   firstLoginAt             DateTime?
+  /// Admin reset opens a short No. Reg-only first-login window (ADR-0088).
+  firstLoginWindowUntil    DateTime?
+  /// Set when a password sign-in fails the password policy (ADR-0089 §7).
+  weakPasswordAt           DateTime?
   lastLoginAt              DateTime?
   /// Division Admin scope; set only for DIVISION_ADMIN accounts.
   adminDirectorate         String?                        @db.VarChar(200)

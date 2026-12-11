@@ -627,6 +627,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "format": "date"
                   }
                 }
               }
@@ -1430,7 +1434,7 @@
                   },
                   "newPassword": {
                     "type": "string",
-                    "minLength": 6,
+                    "minLength": 8,
                     "maxLength": 128
                   }
                 }
@@ -33400,7 +33404,9 @@
               "next": {
                 "type": "string",
                 "enum": [
-                  "PASSWORD_REQUIRED"
+                  "PASSWORD_REQUIRED",
+                  "BIRTH_DATE_REQUIRED",
+                  "ADMIN_REQUIRED"
                 ]
               }
             }
@@ -33448,7 +33454,8 @@
           "capabilities",
           "scopes",
           "sessionId",
-          "passwordChangeRequired"
+          "passwordChangeRequired",
+          "passwordUpdateSuggested"
         ],
         "properties": {
           "account": {
@@ -33511,6 +33518,9 @@
           },
           "passwordChangeRequired": {
             "type": "boolean"
+          },
+          "passwordUpdateSuggested": {
+            "type": "boolean"
           }
         }
       },
@@ -33525,6 +33535,7 @@
           "scopes",
           "sessionId",
           "passwordChangeRequired",
+          "passwordUpdateSuggested",
           "employee"
         ],
         "properties": {
@@ -33587,6 +33598,9 @@
             "format": "uuid"
           },
           "passwordChangeRequired": {
+            "type": "boolean"
+          },
+          "passwordUpdateSuggested": {
             "type": "boolean"
           },
           "employee": {

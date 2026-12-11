@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const ADMIN = 'http://127.0.0.1:4174';
 const USERNAME = process.env.E2E_ADMIN_USERNAME ?? 'e2e-admin';
 const PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? 'e2e-admin-password-1';
-const NEW_PASSWORD = 'e2e-admin-password-2';
+const NEW_PASSWORD = 'kopi-pagi-e2e-456';
 const enabled = process.env.FULLSTACK_E2E === '1';
 
 test.skip(

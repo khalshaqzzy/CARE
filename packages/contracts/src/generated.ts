@@ -3652,7 +3652,7 @@ export interface components {
         };
         LoginStartResponse: {
             /** @enum {string} */
-            next: "PASSWORD_REQUIRED";
+            next: "PASSWORD_REQUIRED" | "BIRTH_DATE_REQUIRED" | "ADMIN_REQUIRED";
         } | {
             /** @enum {string} */
             next: "CHANGE_PASSWORD";
@@ -3674,6 +3674,7 @@ export interface components {
             /** Format: uuid */
             sessionId: string;
             passwordChangeRequired: boolean;
+            passwordUpdateSuggested: boolean;
         };
         SessionResponse: {
             account: components["schemas"]["SessionAccount"];
@@ -3688,6 +3689,7 @@ export interface components {
             /** Format: uuid */
             sessionId: string;
             passwordChangeRequired: boolean;
+            passwordUpdateSuggested: boolean;
             /** @description Authoritative employee snapshot returned by the session endpoint. */
             employee: components["schemas"]["SessionEmployee"] | null;
         };
@@ -6923,6 +6925,8 @@ export interface operations {
             content: {
                 "application/json": {
                     noReg: string;
+                    /** Format: date */
+                    birthDate?: string;
                 };
             };
         };

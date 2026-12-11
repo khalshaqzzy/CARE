@@ -69,6 +69,11 @@ describe('Admin safety invariants', () => {
       passwordChangeRequired: true,
     });
     expect(replay).toEqual(first);
+    // The reset opens a 30-minute No. Reg-only first-login window (ADR-0088).
+    const reset = await prisma.userAccount.findUniqueOrThrow({ where: { id: workforceId } });
+    const windowMs = (reset.firstLoginWindowUntil?.getTime() ?? 0) - Date.now();
+    expect(windowMs).toBeGreaterThan(29 * 60_000);
+    expect(windowMs).toBeLessThanOrEqual(30 * 60_000);
     const detail = (await adminService.accountDetail(workforceId)) as Record<string, unknown>;
     expect(detail).not.toHaveProperty('passwordHash');
     expect(detail).not.toHaveProperty('employeeId');

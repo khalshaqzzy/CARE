@@ -36,6 +36,11 @@ for (const width of [360, 768, 1440])
         await chooseBirthDate(page);
       if (['reset-error', 'reset-success'].includes(scenario))
         await page.getByRole('button', { name: 'Reset password', exact: true }).click();
+      // First login asks the birth date before the new password (ADR-0088).
+      if (scenario === 'password-default') {
+        await chooseBirthDate(page);
+        await page.getByRole('button', { name: 'Lanjutkan' }).click();
+      }
       if (scenario === 'password-union') {
         await page.getByRole('textbox', { name: 'Password', exact: true }).fill('temporary');
         await page.getByRole('button', { name: 'Masuk', exact: true }).click();

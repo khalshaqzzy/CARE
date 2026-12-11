@@ -50,6 +50,7 @@ export type SessionResponse = {
   scopes: { overview: ScopeDescriptor[]; detail: ScopeDescriptor[]; action: ScopeDescriptor[] };
   sessionId: string;
   passwordChangeRequired: boolean;
+  passwordUpdateSuggested: boolean;
 };
 export type ClassificationPreview = {
   source: ClassificationSource;

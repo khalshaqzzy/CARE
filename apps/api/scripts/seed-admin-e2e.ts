@@ -323,7 +323,13 @@ async function workforce(
   sourceRow: number,
 ) {
   const employee = await prisma.employee.create({
-    data: { id: stableUuid('employee', noReg), noReg, name },
+    // Synthetic birth date: first login is verified with it (ADR-0088).
+    data: {
+      id: stableUuid('employee', noReg),
+      noReg,
+      name,
+      birthDate: new Date('1990-02-28T00:00:00Z'),
+    },
   });
   const account = await prisma.userAccount.create({
     data: {

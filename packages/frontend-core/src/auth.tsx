@@ -94,8 +94,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const startLogin = useCallback(
-    async (noReg: string) => {
-      const result = await transport.startLogin(noReg);
+    async (noReg: string, birthDate?: string) => {
+      const result = await transport.startLogin(noReg, birthDate);
       if (result.next === 'CHANGE_PASSWORD') {
         await purge();
         queryClient.setQueryData(sessionQueryKey, result.session);

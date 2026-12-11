@@ -9,6 +9,9 @@ export function authFailureMessage(cause: unknown, mode: 'login' | 'reset') {
     if (cause.kind === 'offline') return 'Periksa koneksi internet Anda, lalu coba kembali.';
     if (cause.code === 'PASSWORD_RESET_UNAVAILABLE')
       return 'Reset Password belum tersedia untuk akun Anda.';
+    if (cause.code === 'FIRST_LOGIN_VERIFICATION_FAILED')
+      return 'Data tidak sesuai. Butuh bantuan? Hubungi Admin.';
+    if (cause.kind === 'validation' && mode === 'login') return 'Pilih tanggal lahir yang valid.';
     if (cause.code === 'RESET_VERIFICATION_FAILED')
       return 'No. Reg atau tanggal lahir tidak sesuai. Periksa kembali data Anda.';
     if (['LOGIN_IDENTIFIER_INVALID', 'RESET_IDENTIFIER_INVALID'].includes(cause.code))

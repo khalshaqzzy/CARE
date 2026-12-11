@@ -78,6 +78,7 @@ export function memberSession(
     scopes: { overview: ['OWN'], detail: ['OWN'], action: ['REPORTER_OWN'] },
     sessionId: 'session-workforce',
     passwordChangeRequired: false,
+    passwordUpdateSuggested: false,
   };
 }
 
@@ -110,6 +111,7 @@ export function adminSession(
     },
     sessionId: 'session-admin',
     passwordChangeRequired: overrides.passwordChangeRequired ?? false,
+    passwordUpdateSuggested: false,
   };
 }
 
@@ -143,6 +145,7 @@ export function unionSession(
     },
     sessionId: isHead ? 'session-union-head' : 'session-union-officer',
     passwordChangeRequired: false,
+    passwordUpdateSuggested: false,
   };
 }
 

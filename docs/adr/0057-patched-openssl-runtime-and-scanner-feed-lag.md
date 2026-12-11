@@ -115,3 +115,33 @@ exceptions until 31 December 2026.
 Checks: the full API image builds, Prisma queries PostgreSQL 16.15 through the
 patched runtime, and Trivy 0.70.0 reports 0 High/Critical with the repository
 `.trivyignore`.
+
+## 9 December 2026: glibc overlay
+
+Trivy reported CVE-2026-136270 (High, `OUTPUT_CHARSET` not sanitized) in
+`libc6` 2.41-12+deb13u4, which the frozen distroless runtime ships. Debian
+security publishes the fix in `libc6` 2.41-12+deb13u6. The API patch stage now
+overlays that package the same way as OpenSSL, zstd and zlib, so every open pull
+request stops failing "Production containers and routing" on it. No exception
+is added.
+
+Checks: the API image builds, its dpkg status lists `libc6` 2.41-12+deb13u6,
+Prisma queries PostgreSQL 16.15 through the patched runtime, and Trivy 0.70.0
+reports 0 High/Critical with the repository `.trivyignore`.
+
+## 9 December 2026: OpenSSL 3.5.10
+
+Debian security now ships `libssl3t64` and `openssl-provider-legacy`
+3.5.10-1~deb13u1, which fix the OpenSSL QUIC denial of service flaws
+CVE-2026-107494 and CVE-2026-124709. The API patch stage overlays 3.5.10
+instead of 3.5.9. Both IDs leave `.trivyignore` and the exception registry
+before their 31 December 2026 expiry.
+
+The go-jose v3 exception for Caddy (CVE-2026-116587, ADR-0041) stays: Trivy
+still reports no fixed version.
+
+Checks: the API image builds, its dpkg status lists OpenSSL 3.5.10-1~deb13u1,
+Prisma queries PostgreSQL 16.15 through the patched runtime, and Trivy 0.70.0
+reports 0 High/Critical on the API image with the repository `.trivyignore`.
+The web, Caddy and PostgreSQL Dockerfiles are unchanged; busybox 1.37.0-r32
+(CVE-2026-140044) is already pinned there.

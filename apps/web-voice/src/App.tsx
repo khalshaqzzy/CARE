@@ -1,4 +1,4 @@
-import { admitsAccount, SessionGate, useAuth } from '@care/frontend-core';
+import { admitsAccount, FrontendError, SessionGate, useAuth } from '@care/frontend-core';
 import {
   Alert,
   AppShell,
@@ -37,6 +37,12 @@ import { flushSync } from 'react-dom';
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { AuthReveal } from './features/auth/AuthReveal';
+import {
+  BirthDateFields,
+  birthDateIso,
+  emptyBirthDate,
+  type BirthDateValue,
+} from './features/auth/BirthDateFields';
 import { authFailureMessage } from './features/auth/messages';
 import { normalizeLoginIdentifier } from './features/auth/normalize-identifier';
 import authHeroAsset from './assets/auth-hero-asset.png';
@@ -46,6 +52,8 @@ import { setPushOptedOut } from './lib/push';
 import { AccountPage } from './features/account/AccountPage';
 import { AwayPage } from './features/account/AwayPage';
 import { LogoutDialog } from './features/account/LogoutDialog';
+import { WeakPasswordPrompt } from './features/account/WeakPasswordPrompt';
+import { PasswordStrength } from './features/account/password-strength';
 import { CreateVoicePage } from './features/create/CreateVoicePage';
 import { DraftPreviewPage } from './features/create/DraftPreviewPage';
 import { SubmittedVoicePage } from './features/create/SubmittedVoicePage';
@@ -252,6 +260,9 @@ function LoginPage() {
   const navigate = useNavigate();
   const [username, setUsername] = useState(initial?.noReg ?? '');
   const [expanded, setExpanded] = useState(false);
+  // A never-activated account proves its birth date before it gets a session (ADR-0088).
+  const [firstLogin, setFirstLogin] = useState<'birthDate' | 'admin' | null>(null);
+  const [birthDate, setBirthDate] = useState<BirthDateValue>(emptyBirthDate);
   const requestVersion = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(
@@ -276,15 +287,40 @@ function LoginPage() {
     const version = ++requestVersion.current;
     try {
       if (!expanded) {
-        const result = await startLogin(identifier);
+        let date: string | undefined;
+        if (firstLogin === 'birthDate') {
+          date = birthDateIso(birthDate) ?? undefined;
+          if (!date) {
+            setError('Pilih tanggal lahir yang valid.');
+            return;
+          }
+        }
+        const result = await startLogin(identifier, date);
         if (version !== requestVersion.current) return;
         if (result.next === 'CHANGE_PASSWORD') {
           setPushOptedOut(result.session.account.id, false);
           void navigate('/change-password', { replace: true });
-        } else setExpanded(true);
+        } else if (result.next === 'BIRTH_DATE_REQUIRED') setFirstLogin('birthDate');
+        else if (result.next === 'ADMIN_REQUIRED') setFirstLogin('admin');
+        else {
+          setFirstLogin(null);
+          setExpanded(true);
+        }
         return;
       }
-      const result = await login(identifier, password);
+      let result;
+      try {
+        result = await login(identifier, password);
+      } catch (cause) {
+        if (cause instanceof FrontendError && cause.code === 'FIRST_LOGIN_REQUIRED') {
+          if (version !== requestVersion.current) return;
+          setExpanded(false);
+          setPassword('');
+          setFirstLogin('birthDate');
+          return;
+        }
+        throw cause;
+      }
       if (!admitsAccount(result, 'voice')) {
         await logout();
         setError('Akun CARE Admin hanya dapat digunakan pada aplikasi Admin.');
@@ -298,6 +334,20 @@ function LoginPage() {
     } finally {
       setPending(false);
     }
+  }
+  function editIdentifier() {
+    requestVersion.current += 1;
+    // Commit the collapse before focusing so the field is no longer read-only;
+    // iOS/Safari only raises the keyboard when an editable input is focused
+    // inside the gesture.
+    flushSync(() => {
+      setExpanded(false);
+      setFirstLogin(null);
+      setBirthDate(emptyBirthDate);
+      setPassword('');
+      setError('');
+    });
+    inputRef.current?.focus();
   }
   return (
     <main className="auth-layout auth-layout--login">
@@ -331,7 +381,7 @@ function LoginPage() {
               leading={<UserRound size={18} />}
               placeholder="Masukkan No. Reg Anda"
               ref={inputRef}
-              readOnly={expanded || pending}
+              readOnly={expanded || firstLogin !== null || pending}
               maxLength={64}
               autoCapitalize="none"
               spellCheck={false}
@@ -340,25 +390,24 @@ function LoginPage() {
               onBlur={() => setUsername((current) => normalizeLoginIdentifier(current))}
               required
             />
+            {firstLogin !== null ? (
+              <div className="auth-step-heading">
+                <Button type="button" variant="ghost" disabled={pending} onClick={editIdentifier}>
+                  Ubah No. Reg
+                </Button>
+              </div>
+            ) : null}
+            <AuthReveal open={firstLogin === 'birthDate'}>
+              <BirthDateFields value={birthDate} onChange={setBirthDate} disabled={pending} />
+            </AuthReveal>
+            {firstLogin === 'admin' ? (
+              <Alert tone="warning" title="Aktivasi belum tersedia">
+                Tanggal lahir Anda belum tercatat. Hubungi Admin untuk aktivasi akun.
+              </Alert>
+            ) : null}
             <AuthReveal open={expanded}>
               <div className="auth-step-heading">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={pending}
-                  onClick={() => {
-                    requestVersion.current += 1;
-                    // Commit the collapse before focusing so the field is no
-                    // longer read-only; iOS/Safari only raises the keyboard
-                    // when an editable input is focused inside the gesture.
-                    flushSync(() => {
-                      setExpanded(false);
-                      setPassword('');
-                      setError('');
-                    });
-                    inputRef.current?.focus();
-                  }}
-                >
+                <Button type="button" variant="ghost" disabled={pending} onClick={editIdentifier}>
                   Ubah No. Reg
                 </Button>
               </div>
@@ -376,10 +425,12 @@ function LoginPage() {
                 Lupa Password?
               </Link>
             </AuthReveal>
-            <Button type="submit" className="auth-submit" loading={pending}>
-              {expanded ? 'Masuk' : 'Lanjutkan'}
-              <ArrowRight size={18} aria-hidden="true" />
-            </Button>
+            {firstLogin !== 'admin' ? (
+              <Button type="submit" className="auth-submit" loading={pending}>
+                {expanded ? 'Masuk' : 'Lanjutkan'}
+                <ArrowRight size={18} aria-hidden="true" />
+              </Button>
+            ) : null}
           </form>
         </Stack>
       </Card>
@@ -387,12 +438,27 @@ function LoginPage() {
   );
 }
 
+const passwordPolicyCodes = new Set([
+  'PASSWORD_TOO_SHORT',
+  'PASSWORD_TOO_LONG',
+  'PASSWORD_HAS_WHITESPACE',
+  'PASSWORD_TOO_COMMON',
+  'PASSWORD_HAS_PERSONAL_DATA',
+]);
+
 function passwordChangeFailureMessage(cause: unknown) {
   if (typeof cause === 'object' && cause) {
     const failure = cause as { code?: unknown; kind?: unknown; message?: unknown };
     if (failure.code === 'CURRENT_PASSWORD_INVALID') return 'Password saat ini tidak sesuai.';
     if (failure.code === 'PASSWORD_REUSE')
       return 'Password baru tidak boleh sama dengan username atau password sebelumnya.';
+    // Password policy codes (ADR-0089 §7) carry a short Indonesian message from the API.
+    if (
+      typeof failure.code === 'string' &&
+      passwordPolicyCodes.has(failure.code) &&
+      typeof failure.message === 'string'
+    )
+      return failure.message;
     if (failure.kind === 'rate-limited')
       return 'Terlalu banyak percobaan. Silakan coba lagi nanti.';
     if (failure.kind === 'offline' && typeof failure.message === 'string') return failure.message;
@@ -447,7 +513,6 @@ function ChangePasswordPage() {
   }
   // A required WORKFORCE change still on the initial No. Reg password needs no current password.
   const omitCurrent = session.passwordChangeRequired && session.account.accountKind === 'WORKFORCE';
-  const identifierLabel = session.account.accountKind === 'WORKFORCE' ? 'No. Reg' : 'username';
   return (
     <main className="auth-layout auth-layout--password">
       <section className="auth-brand auth-brand--security">
@@ -494,16 +559,20 @@ function ChangePasswordPage() {
             ) : null}
             <PasswordInput
               label="Password baru"
-              helperText={`Minimal 6 karakter, tidak sama dengan ${identifierLabel}${
-                omitCurrent ? '' : ' dan password sebelumnya'
-              }.`}
               autoComplete="new-password"
               leading={<Lock size={18} />}
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
-              minLength={6}
+              minLength={8}
               maxLength={128}
               required
+            />
+            <PasswordStrength
+              value={newPassword}
+              identifiers={[session.account.username]}
+              name={
+                session.account.accountKind === 'WORKFORCE' ? session.account.displayName : null
+              }
             />
             <PasswordInput
               label="Konfirmasi password baru"
@@ -740,6 +809,7 @@ function WorkforceShell() {
       <PushAutoEnable />
       <AppBadgeSync />
       <Outlet />
+      {current === 'home' ? <WeakPasswordPrompt /> : null}
       <LogoutDialog open={confirmLogout} onOpenChange={setConfirmLogout} />
     </AppShell>
   );
