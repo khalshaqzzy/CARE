@@ -194,7 +194,11 @@ describe('Division Admin', () => {
   });
 
   it('reads only its division, never acts, and exports Voices with chat', async () => {
-    await http().post('/api/v1/auth/login/start').send({ noReg: 'admin.diva' }).expect(400);
+    // Admin identifiers look like any never-activated account on the workforce login (VAPT N3).
+    expect(
+      (await http().post('/api/v1/auth/login/start').send({ noReg: 'admin.diva' }).expect(201))
+        .body,
+    ).toEqual({ next: 'BIRTH_DATE_REQUIRED' });
     const restricted = await login('admin.diva', 'admin.diva');
     await http()
       .post('/api/v1/auth/change-password')

@@ -34,7 +34,7 @@ export class MediaService {
     file: Express.Multer.File,
     uploaderId: string,
     purpose: AttachmentPurpose,
-    parent: { draftId?: string; voiceId?: string },
+    parent: { draftId?: string; voiceId?: string; tftRecordId?: string; tftDraftId?: string },
   ) {
     if (!file || file.size > 10_000_000 || !accepted.has(file.mimetype))
       throw badRequest('MEDIA_INVALID', 'Image must be JPEG, PNG, or WebP and at most 10 MB');
@@ -169,6 +169,11 @@ export class MediaService {
         this.safePath(resolve(loadConfig().MEDIA_ROOT, 'objects'), attachment.storageKey),
       ),
     };
+  }
+
+  /** Bytes of a stored object; the caller has already authorized the read (Time for Team). */
+  readStored(storageKey: string) {
+    return readFile(this.safePath(resolve(loadConfig().MEDIA_ROOT, 'objects'), storageKey));
   }
 
   private safePath(root: string, key: string) {

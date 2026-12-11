@@ -36,6 +36,9 @@ test('real password recovery returns to registration-first login and changes the
       page.getByText('Password Anda sudah direset, silakan masuk kembali.'),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
+    // A reset returns the account to first login, which verifies the birth date (ADR-0088).
+    await chooseBirthDate(page);
+    await page.getByRole('button', { name: 'Lanjutkan' }).click();
     await expect(page.getByLabel('Password saat ini')).toHaveCount(0);
     await page.getByLabel(/^Password baru/).fill('new-personal-password');
     await page.getByLabel('Konfirmasi password baru').fill('new-personal-password');

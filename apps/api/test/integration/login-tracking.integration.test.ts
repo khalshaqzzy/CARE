@@ -44,7 +44,9 @@ describe('Login tracking', () => {
       ['lt-b1', units.b1, 'Seksi 4', 'ACTIVE', false],
     ] as const;
     for (const [index, [username, unit, section, status, defaultPassword]] of members.entries()) {
-      const employee = await db.employee.create({ data: { noReg: username, name: username } });
+      const employee = await db.employee.create({
+        data: { noReg: username, name: username, birthDate: new Date('1991-04-12T00:00:00Z') },
+      });
       const account = await db.userAccount.create({
         data: {
           username,
@@ -88,9 +90,10 @@ describe('Login tracking', () => {
   it('writes sanitized USER_LOGIN events without leaking unknown identifiers or passwords', async () => {
     await login('lt-a1', 'wrong-secret').expect(401);
     await login('ghost-user', 'ghost-secret').expect(401);
+    // An unknown No. Reg is asked for a birth date like any other account, then fails.
     await request(app.getHttpServer())
       .post('/api/v1/auth/login/start')
-      .send({ noReg: 'ghost-noreg' })
+      .send({ noReg: 'ghost-noreg', birthDate: '1990-01-01' })
       .expect(400);
     const failures = await loginEvents();
     expect(failures.map((event) => [event.result, event.resourceId, event.summary])).toEqual([
@@ -125,7 +128,7 @@ describe('Login tracking', () => {
 
     const started = await request(app.getHttpServer())
       .post('/api/v1/auth/login/start')
-      .send({ noReg: 'lt-a2' })
+      .send({ noReg: 'lt-a2', birthDate: '1991-04-12' })
       .expect(201);
     expect(started.body.next).toBe('CHANGE_PASSWORD');
 
@@ -136,7 +139,11 @@ describe('Login tracking', () => {
     expect(successes.map((event) => [event.actorId, event.resourceId, event.summary])).toEqual([
       [ids['lt-a1'], ids['lt-a1'], { method: 'PASSWORD', firstLogin: true }],
       [ids['lt-a1'], ids['lt-a1'], { method: 'PASSWORD', firstLogin: false }],
-      [ids['lt-a2'], ids['lt-a2'], { method: 'DEFAULT_PASSWORD', firstLogin: true }],
+      [
+        ids['lt-a2'],
+        ids['lt-a2'],
+        { method: 'DEFAULT_PASSWORD', firstLogin: true, verification: 'BIRTH_DATE' },
+      ],
     ]);
     expect(successes.every((event) => event.sessionRef?.length === 64)).toBe(true);
     expect(JSON.stringify(successes)).not.toContain('member-secret');

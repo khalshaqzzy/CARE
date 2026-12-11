@@ -14,7 +14,7 @@
     "dev:web-admin": "pnpm --filter @care/web-admin dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint .",
+    "lint": "node scripts/validation/lint.mjs",
     "typecheck": "pnpm -r typecheck",
     "test:unit": "pnpm -r --if-present test:unit",
     "test:frontend:e2e": "playwright test",

@@ -3475,6 +3475,82 @@
   margin: 0;
   color: var(--text-secondary);
 }
+.weak-password-copy {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.weak-password-copy svg {
+  flex: none;
+  color: var(--state-warning);
+}
+.weak-password-rules__title {
+  margin: var(--space-4) 0 var(--space-2);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.weak-password-rules__note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+/* Password rules and strength (ADR-0089 §7): advisory; the API decides. */
+.password-rules {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+.password-rules li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.password-rules svg {
+  flex: none;
+  margin-top: 3px;
+}
+.password-rules li.is-met {
+  color: var(--state-success);
+}
+.password-rules li.is-unmet {
+  color: var(--state-danger);
+}
+.password-rules--static svg {
+  color: var(--state-info);
+}
+.password-strength {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-2) * -1);
+}
+.password-strength__bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+}
+.password-strength__bar span {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-default);
+}
+.password-strength__bar--1 span:nth-child(1) {
+  background: var(--state-danger);
+}
+.password-strength__bar--2 span:nth-child(-n + 2) {
+  background: var(--state-warning);
+}
+.password-strength__bar--3 span {
+  background: var(--state-success);
+}
+.password-strength__label {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
 .closure-evidence {
   display: grid;
   gap: var(--space-3);
@@ -3553,7 +3629,7 @@
   padding: var(--space-4);
 }
 .notification-group__list li + li {
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-default);
 }
 .notification-row__dot {
   position: absolute;
@@ -3691,7 +3767,7 @@
   width: 100%;
   align-items: center;
   gap: var(--space-2);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   color: var(--text-primary);
   background: var(--surface-raised);
@@ -3960,7 +4036,7 @@
   padding: var(--space-2);
 }
 .kpi-trio__cell + .kpi-trio__cell {
-  border-left: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-default);
 }
 .kpi-trio__plate {
   display: grid;
@@ -4231,7 +4307,7 @@
   flex: 0 0 auto;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
   background: var(--surface-subtle);
   color: var(--text-secondary);
@@ -4279,7 +4355,7 @@
   position: relative;
   display: block;
   width: 100%;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   color: var(--text-primary);
   background: var(--surface-raised);
@@ -4391,7 +4467,7 @@
 .inbox-card__sevchip {
   flex: 0 0 auto;
   padding: 2px var(--space-2);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: var(--weight-semibold);
@@ -4563,7 +4639,7 @@
   list-style: none;
 }
 .attention-card__item + .attention-card__item {
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-default);
 }
 .attention-card__row {
   display: flex;
@@ -4739,7 +4815,7 @@
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
   background: var(--surface-inset);
   color: var(--text-primary);
@@ -4864,7 +4940,7 @@
   padding-block: var(--space-3);
 }
 .account-kv__row + .account-kv__row {
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-default);
 }
 .account-kv__row dt {
   color: var(--text-secondary);
@@ -4929,7 +5005,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
   background: var(--surface-raised);
 }
@@ -4960,7 +5036,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
   background: var(--surface-raised);
 }
@@ -5161,7 +5237,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-default);
 }
 .voice-hero__column {
   display: grid;
@@ -5207,7 +5283,7 @@
 .care-app-shell .care-textarea,
 .care-app-shell .care-native-select,
 .care-app-shell .care-select-trigger {
-  border-color: var(--border-subtle);
+  border-color: var(--border-default);
   background: var(--surface-subtle);
 }
 .care-app-shell .care-input-shell:focus-within,
@@ -5383,7 +5459,7 @@
 .private-contact-consent {
   margin-top: var(--space-4);
   padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--surface-raised);
   font-size: var(--font-size-sm);
@@ -7240,7 +7316,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
-  border-color: var(--border-subtle);
+  border-color: var(--border-default);
   box-shadow: none;
 }
 .shop-clarify--done[data-state='not-shop'] .shop-clarify__icon {
@@ -7440,7 +7516,7 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-4);
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-default);
   padding: var(--space-3) 0;
 }
 .reporter-profile__list dt {
@@ -7563,7 +7639,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 3rem;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   padding: var(--space-3);
   color: var(--text-primary);
@@ -7612,7 +7688,7 @@
   display: grid;
   margin: 0;
   padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--surface-raised);
   list-style: none;
@@ -7632,7 +7708,7 @@
   bottom: 0;
   left: 10px;
   width: 2px;
-  background: var(--border-subtle);
+  background: var(--border-default);
   content: '';
 }
 .tier-timeline__dot {
@@ -7684,7 +7760,7 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--surface-raised);
 }
@@ -7697,7 +7773,7 @@
   display: grid;
   gap: var(--space-2);
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-default);
 }
 .closure-approval__report small {
   color: var(--text-secondary);
@@ -7747,7 +7823,7 @@
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-5);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--surface-selected);
 }
@@ -7771,7 +7847,7 @@
   display: grid;
   gap: var(--space-4);
   padding: var(--space-5);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--surface-raised);
 }

@@ -1,5 +1,53 @@
 # CARE Session Handoff
 
+## Account hardening, step 1 — 10 December 2026
+
+**Problem:** VAPT retest (9–10 December): birth-date guesses had two independent budgets (about 960 per account per day, N1); pre-authentication answers revealed account state (N3); `login()` skipped argon2 for unknown accounts (F3); account buckets let anyone lock another employee out (F6); passwords needed only 6 characters (F5).
+
+**Change (`feat/auth-recovery-hardening`, from `origin/staging` c4398a0, ADR-0089 step 1):**
+
+- Throttle: one birth-date budget shared by `login/start` and `password-reset` (5 per 15 minutes, 10 per day per account); password login limited per (account, IP) 10/15 min plus 50 per hour per account and 50/15 min per IP. Attempts are counted up front and given back on success, and a refused attempt uses no other budget.
+- `login()` verifies a dummy argon2 hash for unknown accounts. `login/start` answers unknown, inactive and Admin identifiers, and accounts without a birth date, like a never-activated account (`BIRTH_DATE_REQUIRED`, then 400 `FIRST_LOGIN_VERIFICATION_FAILED` "Data tidak sesuai. Butuh bantuan? Hubungi Admin."). `ADMIN_REQUIRED` is no longer sent. `PASSWORD_REQUIRED` still marks activated accounts until the login screen changes in a later step.
+- Password policy (`auth/password-policy.ts`): 8 characters (12 for Admin app accounts), no whitespace, no common passwords or variants, no trivial patterns, no No. Reg, birth date or employee name. New error codes `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_HAS_WHITESPACE`, `PASSWORD_TOO_COMMON`, `PASSWORD_HAS_PERSONAL_DATA`.
+- Weak existing passwords are never reset: a password sign-in that fails the policy sets `UserAccount.weakPasswordAt` (migration `20261210090000_weak_password_flag`), the session reports `passwordUpdateSuggested`, and the PWA Home shows a dismissable popup ("Nanti saja" = 7 days). The change-password form shows a strength bar and a rule checklist.
+
+**Checks (local, Windows):** typecheck and lint all packages; unit tests: API 182, web-voice 169, frontend-core 16, ui 26, web-admin 2; API integration + security 240/241 (the one failure is the known local `admin-safety` reset-replay transaction-start timeout); PWA compatibility gate passes (main gzip 150,766 bytes). Previews in the main checkout `docs/preview-weak-password/` (not committed).
+
+**Next:** PR to `staging`. ADR-0089 steps 2–4 (Browser ID risk scoring, CARE Admin activation codes and removal of the birth-date reset, passkeys).
+
+## API OpenSSL 3.5.10 — 9 December 2026
+
+**Problem:** two Trivy exceptions (CVE-2026-107494, CVE-2026-124709, OpenSSL QUIC denial of service) expired on 31 December 2026; Debian has now published the fix.
+
+**Change (`fix/api-openssl-3510`, from `staging` `5ee11ff`, ADR-0057 addendum of 9 December):** the API patch stage overlays `libssl3t64`/`openssl-provider-legacy` 3.5.10-1~deb13u1; both IDs leave `.trivyignore` and `.agent/securityExceptions.json`. The go-jose exception (CVE-2026-116587) stays because Trivy still reports no fix.
+
+**Checks (local Docker):** API image builds; dpkg status lists OpenSSL 3.5.10-1~deb13u1 and `libc6` 2.41-12+deb13u6; Prisma queries PostgreSQL 16.15; Trivy 0.70.0 reports 0 High/Critical with the repository `.trivyignore`.
+
+**Next:** decide on the go-jose exception before 31 December 2026 (extend with rationale, or a Caddy release without go-jose v3).
+
+## API glibc overlay — 9 December 2026
+
+**Problem:** CI "Production containers and routing" failed on every pull request: Trivy found CVE-2026-136270 (High) in the distroless API runtime's `libc6` 2.41-12+deb13u4.
+
+**Change (`fix/api-libc6-cve`, from `staging` `625e984`, ADR-0057 addendum of 9 December):** the API patch stage also overlays Debian security `libc6` 2.41-12+deb13u6.
+
+**Checks (local Docker):** API image builds; `libc6` 2.41-12+deb13u6 in the image; Prisma queries PostgreSQL 16.15; Trivy 0.70.0 (HIGH/CRITICAL, repo `.trivyignore`) reports 0. After merge, open PRs (e.g. #146) need `staging` merged in or a rerun.
+
+## First login needs the birth date — 7 December 2026
+
+**Problem:** a never-activated Workforce account opened a session with only its No. Reg (`login/start`, or `login` with the default password).
+
+**Change (`feat/first-login-birthdate`, from `origin/staging` c3d368e, ADR-0088):**
+
+- API: `login/start` takes an optional `birthDate`; while the account is on its default password it answers `BIRTH_DATE_REQUIRED`, `ADMIN_REQUIRED` (no birth date on file) or 400 `FIRST_LOGIN_VERIFICATION_FAILED`; `login` with the default password answers 400 `FIRST_LOGIN_REQUIRED`. 5 birth-date guesses per account per 15 minutes.
+- Admin reset of a Workforce account opens a single-use 30-minute No. Reg-only window (`UserAccount.firstLoginWindowUntil`, migration `20261205090000_first_login_birth_date`). Audit summary records `verification`.
+- PWA: login shows the birth-date step (shared `BirthDateFields`, also used by Lupa password) or an "Aktivasi belum tersedia" alert. Admin reset copy mentions the 30 minutes.
+- Accounts that already set a password are unchanged.
+
+**Checks (local, Windows):** typecheck all packages; API unit 177, integration/security 227/228 (one transaction-budget flake in org routing passes alone); web-voice 166, frontend-core 16, ui 26, web-admin 2; Playwright `auth-recovery` 15/15, a11y/journeys/consent 102/102, fullstack 6/6; validation inventory 511.
+
+**Next:** PR to `staging`; after deploy, owner checks how many never-activated accounts have no birth date (they need an Admin reset). Follow-up: email OTP on first login and recovery (design of 17 November).
+
 ## Time for Team launch controls — 8 December 2026
 
 **Objective:** let TFT merge and deploy without reaching employees, and let CARE Admin launch it without code changes or redeploy (user request, 8 December). Not merged or deployed.

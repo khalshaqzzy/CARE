@@ -34,12 +34,46 @@ for (const width of [360, 390, 768, 1440]) {
       page.getByText('Password Anda sudah direset, silakan masuk kembali.'),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
+    await chooseBirthDate(page);
+    await assertContained(page);
+    await page.getByRole('button', { name: 'Lanjutkan' }).click();
     await expect(page.getByRole('heading', { name: 'Buat password baru' })).toBeVisible();
     await expect(page.getByLabel('Password saat ini')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Lain kali' })).toHaveCount(0);
     await assertContained(page);
   });
 }
+
+test('first login asks the birth date and rejects a wrong one (ADR-0088)', async ({ page }) => {
+  const identifier = await mockRecovery(page, { defaultPassword: true });
+  await page.goto('/login');
+  await page.getByLabel('No. Reg').fill(identifier);
+  await page.getByRole('button', { name: 'Lanjutkan' }).click();
+  await expect(page.getByLabel('Tanggal', { exact: true })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Password', exact: true })).toHaveCount(0);
+  await page.getByLabel('Tahun', { exact: true }).selectOption('1991');
+  await page.getByLabel('Bulan', { exact: true }).selectOption('02');
+  await page.getByLabel('Tanggal', { exact: true }).selectOption('28');
+  await page.getByRole('button', { name: 'Lanjutkan' }).click();
+  await expect(page.getByText('Data tidak sesuai. Butuh bantuan? Hubungi Admin.')).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel('Tahun', { exact: true }).selectOption('1990');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Lanjutkan' }).click();
+  await expect(page.getByRole('heading', { name: 'Buat password baru' })).toBeVisible();
+});
+
+test('first login without a birth date on file points to Admin', async ({ page }) => {
+  const identifier = await mockRecovery(page, { defaultPassword: true, noBirthDate: true });
+  await page.goto('/login');
+  await page.getByLabel('No. Reg').fill(identifier);
+  await page.getByRole('button', { name: 'Lanjutkan' }).click();
+  await expect(page.getByText('Aktivasi belum tersedia')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lanjutkan' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ubah No. Reg' }).click();
+  await expect(page.getByLabel('No. Reg')).toBeEditable();
+  await expect(page.getByRole('button', { name: 'Lanjutkan' })).toBeVisible();
+});
 test('Ubah No. Reg restores editing and the date row keeps Tanggal visible', async ({ page }) => {
   await mockRecovery(page);
   await page.goto('/login');
