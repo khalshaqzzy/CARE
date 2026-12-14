@@ -1,0 +1,337 @@
+/* ===== Time for Team Monitoring (preview build only) =====
+   Scoped under .tft-v2; follows the 4-1 to 4-6 mockups. One series per chart,
+   TFT blue for values, activity tones only for activity identity. */
+
+.tft-v2-monitor {
+  display: grid;
+  gap: 1rem;
+}
+.tft-v2-monitor__title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.tft-v2-monitor__title .tft-v2-page-heading {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.tft-v2-monitor__scope {
+  margin: 0.1rem 0 0;
+  color: var(--tft-v2-ink);
+  font-size: 0.9rem;
+}
+.tft-v2-monitor__hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+/* Headline ring. */
+.tft-v2-ring {
+  position: relative;
+  width: 8.5rem;
+  height: 8.5rem;
+}
+.tft-v2-ring svg {
+  width: 100%;
+  height: 100%;
+}
+.tft-v2-ring circle {
+  fill: none;
+  stroke-width: 14;
+}
+.tft-v2-ring__track {
+  stroke: var(--tft-v2-blue-soft);
+}
+.tft-v2-ring__value {
+  stroke: var(--tft-v2-blue);
+  stroke-linecap: round;
+}
+.tft-v2-ring__label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--tft-v2-navy);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+/* Change from last month: arrow + label, never colour alone. */
+.tft-v2 .tft-v2-change {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  min-height: 4.5rem;
+  padding: 0.6rem 1.6rem 0.6rem 0.8rem;
+  border: 0;
+  border-radius: 0.9rem;
+  background: #f1f5f9;
+  color: #334155;
+}
+.tft-v2 .tft-v2-change[data-direction='up'] {
+  background: #e7f6ec;
+  color: #166534;
+}
+.tft-v2 .tft-v2-change[data-direction='down'] {
+  background: #fdecec;
+  color: #991b1b;
+}
+.tft-v2-change__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.tft-v2-change__note {
+  font-size: 0.78rem;
+}
+.tft-v2-change__chevron {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  transform: translateY(-50%);
+}
+
+/* Per-activity tiles. */
+.tft-v2-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.15rem;
+  padding: 0.7rem 0.35rem;
+  border-radius: 0.9rem;
+  background: #fdf1e3;
+  text-align: center;
+}
+.tft-v2-tile[data-tone='blue'] {
+  background: #e8f0fd;
+}
+.tft-v2-tile[data-tone='purple'] {
+  background: #f4eafd;
+}
+.tft-v2-tile__icon {
+  color: var(--tft-v2-orange);
+}
+.tft-v2-tile[data-tone='blue'] .tft-v2-tile__icon {
+  color: var(--tft-v2-blue);
+}
+.tft-v2-tile[data-tone='purple'] .tft-v2-tile__icon {
+  color: var(--tft-v2-purple);
+}
+.tft-v2-tile__label {
+  min-height: 2.1rem;
+  color: var(--tft-v2-ink);
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+.tft-v2-tile__rate {
+  color: var(--tft-v2-navy);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.tft-v2-tile__count {
+  color: #334155;
+  font-size: 0.72rem;
+}
+
+/* Ranking list. */
+.tft-v2-rank {
+  display: grid;
+  gap: 0.4rem;
+}
+.tft-v2-rank h3 {
+  margin: 0;
+  color: var(--tft-v2-navy);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.tft-v2-rank ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-rank__row {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr) 4.5rem 3.4rem 1.1rem;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.3rem 0;
+  border: 0;
+  border-bottom: 1px solid #eef2f7;
+  background: transparent;
+  color: #1e293b;
+  font-size: 0.82rem;
+  text-align: left;
+}
+.tft-v2-rank__pos {
+  color: var(--tft-v2-navy);
+  font-weight: 800;
+}
+.tft-v2-rank__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tft-v2-rank__rate {
+  color: var(--tft-v2-navy);
+  font-weight: 800;
+  text-align: right;
+}
+.tft-v2-bar {
+  display: block;
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tft-v2-blue-soft);
+}
+.tft-v2-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tft-v2-blue);
+}
+.tft-v2 .tft-v2-rank__more {
+  justify-self: center;
+}
+
+/* Filter sheet. */
+.tft-v2-mfilter {
+  display: grid;
+  gap: 1rem;
+}
+.tft-v2-mfilter fieldset {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tft-v2-mfilter__range {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+.tft-v2-mfilter__range-toggle {
+  justify-self: start;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+.tft-v2-mfilter__select {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* Trend chart. */
+.tft-v2-trend {
+  margin: 0;
+}
+.tft-v2-trend svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tft-v2-trend__grid line {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+}
+.tft-v2-trend__grid text,
+.tft-v2-trend__axis {
+  fill: #475569;
+  font-size: 10px;
+}
+.tft-v2-trend__line {
+  fill: none;
+  stroke: var(--tft-v2-blue);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.tft-v2-trend__dot {
+  fill: var(--tft-v2-blue);
+  stroke: #fff;
+  stroke-width: 2;
+}
+.tft-v2-trend__tip line {
+  stroke: #94a3b8;
+  stroke-dasharray: 3 3;
+}
+.tft-v2-trend__tip text {
+  fill: var(--tft-v2-navy);
+  font-size: 11px;
+  font-weight: 800;
+}
+.tft-v2-trend__hit {
+  fill: transparent;
+}
+
+/* Monthly table. */
+.tft-v2-table-wrap {
+  overflow-x: auto;
+}
+.tft-v2-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.tft-v2-table th,
+.tft-v2-table td {
+  padding: 0.5rem 0.35rem;
+  border-bottom: 1px solid #eef2f7;
+  text-align: right;
+}
+.tft-v2-table th:first-child {
+  text-align: left;
+}
+.tft-v2-table thead th {
+  color: var(--tft-v2-navy);
+  font-weight: 800;
+}
+.tft-v2-table thead th[data-tone='orange'] {
+  color: var(--tft-v2-orange);
+}
+.tft-v2-table thead th[data-tone='blue'] {
+  color: var(--tft-v2-blue);
+}
+.tft-v2-table thead th[data-tone='purple'] {
+  color: var(--tft-v2-purple);
+}
+.tft-v2-table tbody th {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+/* Jum'at Bersih's sparkle sits in the icon's corner, so every tile is the same height. */
+.tft-v2-tile__icon,
+.tft-v2-act-head__icon,
+.tft-v2-table th > span {
+  position: relative;
+}
+.tft-v2-tile__icon > .tft-v2-activity__sparkle,
+.tft-v2-act-head__icon > .tft-v2-activity__sparkle,
+.tft-v2-table th > span > .tft-v2-activity__sparkle {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  width: 11px;
+  height: 11px;
+}
+.tft-v2-tile__icon {
+  display: inline-flex;
+}
+.tft-v2-table th > span {
+  display: inline-flex;
+}

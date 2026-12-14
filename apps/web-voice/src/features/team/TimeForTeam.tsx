@@ -7,7 +7,6 @@ import {
   Dumbbell,
   Ellipsis,
   Heart,
-  HeartHandshake,
   Hourglass,
   ImagePlus,
   MessageCircle,
@@ -19,6 +18,8 @@ import {
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { initials } from '../home/DashboardPeople';
+import { useCheckTftAccess, useTftAccess } from './tft-access';
+import { TftLogo } from './TftLogo';
 import {
   TEAM_POSTS,
   type TeamPost,
@@ -74,25 +75,34 @@ function ComingSoonArt() {
 
 /**
  * Home entryway (approved design): one tappable card under the profile hero.
- * Until Time for Team is released it opens a Coming Soon dialog, not the page.
+ * While CARE Admin keeps Time for Team closed it opens a Coming Soon dialog;
+ * each tap asks the API again, so a launch shows without a new build.
  */
 export function TimeForTeamCard() {
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const opens = useTftAccess()?.open === true;
+  const check = useCheckTftAccess();
+  const enter = async () => {
+    const access = await check().catch(() => null);
+    if (access?.open) void navigate('/time-for-team');
+    else setOpen(true);
+  };
   return (
     <>
       <button
         type="button"
         className="tft-card tft-entry ops-span-2"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        {...(opens ? {} : { 'aria-haspopup': 'dialog' as const })}
+        onClick={() => void enter()}
       >
         <span className="tft-entry__icon" aria-hidden="true">
-          <HeartHandshake size={38} strokeWidth={2.25} />
+          <TftLogo size={38} />
         </span>
         <span className="tft-entry__text">
           <span className="tft-entry__title">
             <strong>Time for Team</strong>
-            <span className="tft-badge">Coming Soon</span>
+            {opens ? null : <span className="tft-badge">Coming Soon</span>}
           </span>
           <span className="tft-entry__desc">Aktivitas kebersamaan untuk memperkuat tim.</span>
         </span>
@@ -241,7 +251,7 @@ export function TimeForTeamPage() {
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <h1>
-          <HeartHandshake size={20} aria-hidden="true" /> Time for Team
+          <TftLogo size={20} /> Time for Team
         </h1>
       </header>
       <div className="tft__layout">

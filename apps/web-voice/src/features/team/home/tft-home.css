@@ -1,0 +1,538 @@
+/* ===== Time for Team Home (V2 layout, preview build only) =====
+   Every rule is scoped under .tft-v2 so CARE screens are unaffected. Colours
+   follow the locked TFT Home V2 mockup. */
+.tft-v2 {
+  --tft-v2-navy: #172a87;
+  --tft-v2-ink: #1e3a8a;
+  --tft-v2-blue: #1d5fe0;
+  --tft-v2-blue-soft: #dfe9fc;
+  --tft-v2-orange: #f58a1f;
+  --tft-v2-purple: #9d3fe3;
+  --tft-v2-placeholder: #eef2f7;
+  --tft-v2-placeholder-line: #c3ccd8;
+  --tft-v2-column: 600px;
+  --tft-v2-nav-height: 4.5rem;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--tft-v2-nav-height) + env(safe-area-inset-bottom));
+  background: #fff;
+  color: var(--tft-v2-navy);
+  font-family: 'Plus Jakarta Sans Variable', 'Inter Variable', sans-serif;
+}
+.tft-v2 button {
+  font: inherit;
+  cursor: pointer;
+}
+.tft-v2 :focus-visible {
+  outline: 2px solid var(--tft-v2-blue);
+  outline-offset: 2px;
+}
+.tft-v2-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Header: back, TFT mark + title, bell. */
+.tft-v2-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  max-width: var(--tft-v2-column);
+  margin-inline: auto;
+  padding: max(0.5rem, env(safe-area-inset-top)) 0.75rem 0.5rem;
+  background: #fff;
+}
+.tft-v2-header__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tft-v2-blue);
+}
+.tft-v2-header__icon > svg {
+  width: 24px;
+  height: 24px;
+}
+.tft-v2-header__title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--tft-v2-navy);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+/* The official TFT logo (TftLogo). */
+.tft-v2-mark {
+  flex: none;
+  width: auto;
+  height: 28px;
+}
+.tft-v2-bell__dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #ef1c24;
+}
+
+/* Hero: artwork placeholder with the live CARE pill on top. */
+.tft-v2-hero {
+  position: relative;
+  max-width: var(--tft-v2-column);
+  margin-inline: auto;
+}
+.tft-v2-hero__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 832 / 270;
+  object-fit: cover;
+}
+.tft-v2-placeholder-note {
+  padding: 0.25rem 0.6rem;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* White sheet that overlaps the hero's lower edge. */
+.tft-v2-sheet {
+  position: relative;
+  max-width: var(--tft-v2-column);
+  margin: -1.1rem auto 0;
+  padding: 1.1rem 0.75rem 1rem;
+  border-radius: 1.4rem 1.4rem 0 0;
+  background: #fff;
+}
+.tft-v2-section + .tft-v2-section {
+  margin-top: 1.4rem;
+}
+.tft-v2-heading {
+  margin: 0 0.25rem;
+  color: var(--tft-v2-navy);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.tft-v2-subheading {
+  margin: 0.1rem 0.25rem 0.75rem;
+  color: var(--tft-v2-ink);
+  font-size: 0.85rem;
+}
+
+/* Activity cards. */
+.tft-v2-activities {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tft-v2-activity {
+  --tone: var(--tft-v2-orange);
+  --tone-bg: #fdf1e5;
+  --tone-bg-end: #fbe6d2;
+  --tone-swoosh: #f9b154;
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.6rem 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 4.3rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.4rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.9rem;
+  background: linear-gradient(100deg, var(--tone-bg) 55%, var(--tone-bg-end));
+  box-shadow: 0 1px 2px rgb(23 42 135 / 6%);
+  color: var(--tft-v2-navy);
+  text-align: left;
+}
+.tft-v2-activity[data-tone='blue'] {
+  --tone: var(--tft-v2-blue);
+  --tone-bg: #edf4fe;
+  --tone-bg-end: #dde9fb;
+  --tone-swoosh: #a8c6f4;
+}
+.tft-v2-activity[data-tone='purple'] {
+  --tone: var(--tft-v2-purple);
+  --tone-bg: #f6eefd;
+  --tone-bg-end: #ecdcfa;
+  --tone-swoosh: #d3b2f3;
+}
+/* Corner swoosh in the activity colour. */
+.tft-v2-activity::after {
+  content: '';
+  position: absolute;
+  top: -55%;
+  right: -9%;
+  width: 34%;
+  height: 120%;
+  border-radius: 0 0 0 100%;
+  background: linear-gradient(200deg, var(--tone-swoosh), transparent 70%);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.tft-v2-activity:hover {
+  filter: brightness(0.985);
+}
+.tft-v2-activity__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin-right: 0.75rem;
+  border-right: 1px solid rgb(23 42 135 / 10%);
+  color: var(--tone);
+}
+.tft-v2-activity__icon::before {
+  content: '';
+  position: absolute;
+  width: 3.3rem;
+  height: 2.9rem;
+  border-radius: 1.2rem;
+  background: rgb(255 255 255 / 55%);
+}
+.tft-v2-activity__icon > svg {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+/* Two classes so it outranks the rule above and sits in the corner. */
+.tft-v2-activity__icon > .tft-v2-activity__sparkle {
+  position: absolute;
+  top: 16%;
+  right: 14%;
+  width: 14px;
+  height: 14px;
+}
+.tft-v2-activity__body {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.tft-v2-activity__title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.tft-v2-activity[data-tone='orange'] .tft-v2-activity__title {
+  max-width: 9.5em;
+}
+.tft-v2-activity__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0;
+  color: var(--tft-v2-ink);
+  font-size: 0.75rem;
+}
+.tft-v2-activity__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+.tft-v2-activity__meta svg {
+  width: 14px;
+  height: 14px;
+}
+.tft-v2-activity__meta > span + span {
+  margin-left: 0.5rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid rgb(23 42 135 / 18%);
+}
+.tft-v2-activity__chevron {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: 0.4rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(23 42 135 / 12%);
+  color: var(--tft-v2-blue);
+}
+.tft-v2-activity__chevron > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* "Cerita dari TMMIN". */
+.tft-v2-stories__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0.25rem 0.7rem;
+}
+.tft-v2-stories__title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--tft-v2-navy);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+.tft-v2-stories__title > svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--tft-v2-blue);
+}
+/* Scoped twice to outrank the `.tft-v2 button { font: inherit }` reset. */
+.tft-v2 .tft-v2-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.tft-v2-link > svg {
+  width: 16px;
+  height: 16px;
+}
+.tft-v2-story {
+  padding: 0.4rem 0.4rem 0.8rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgb(23 42 135 / 8%),
+    0 6px 18px rgb(23 42 135 / 6%);
+}
+.tft-v2-story__photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 760 / 236;
+  border-radius: 0.8rem;
+  background: var(--tft-v2-placeholder);
+  box-shadow: inset 0 0 0 1px var(--tft-v2-placeholder-line);
+}
+/* Marks demonstration content; it never appears on a real story. */
+.tft-v2-sample-chip {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 72%);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.tft-v2-story__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin: 0.55rem 0.35rem 0.35rem;
+  color: var(--tft-v2-ink);
+  font-size: 0.75rem;
+}
+.tft-v2-story__category {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #fdecd9;
+  color: var(--tft-v2-navy);
+  font-weight: 700;
+}
+.tft-v2-story__category > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--tft-v2-orange);
+}
+.tft-v2-story__category[data-tone='blue'] {
+  background: #e3edfc;
+}
+.tft-v2-story__category[data-tone='blue'] > svg {
+  color: var(--tft-v2-blue);
+}
+.tft-v2-story__category[data-tone='purple'] {
+  background: #f1e4fc;
+}
+.tft-v2-story__category[data-tone='purple'] > svg {
+  color: var(--tft-v2-purple);
+}
+.tft-v2-story__text {
+  margin: 0 0.4rem;
+  color: #1e293b;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+/* The latest story: the whole card opens its detail. */
+.tft-v2-story {
+  position: relative;
+}
+.tft-v2-story__photo {
+  overflow: hidden;
+}
+.tft-v2-story__photo > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tft-v2 .tft-v2-story__open {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+}
+.tft-v2-story--loading {
+  min-height: 9rem;
+  background: var(--tft-v2-placeholder);
+  box-shadow: none;
+}
+.tft-v2-story--empty {
+  padding: 1.25rem 1rem;
+  text-align: center;
+}
+.tft-v2-story--empty p {
+  margin: 0;
+  color: #334155;
+  font-size: 0.85rem;
+}
+
+/* TFT bottom navigation: Beranda | Aktivitas | + | Monitoring | Leaderboard. */
+.tft-v2-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  min-height: var(--tft-v2-nav-height);
+  padding: 0.35rem max(0.25rem, calc((100% - var(--tft-v2-column)) / 2))
+    max(0.35rem, env(safe-area-inset-bottom));
+  border-top: 1px solid #e6ebf3;
+  background: #fff;
+  box-shadow: 0 -4px 16px rgb(23 42 135 / 6%);
+}
+.tft-v2-nav__item {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  min-height: 3.6rem;
+  padding: 0.3rem 0;
+  border: 0;
+  border-radius: 1.2rem;
+  background: transparent;
+  color: var(--tft-v2-ink);
+}
+.tft-v2-nav__item:not(.tft-v2-nav__action) svg {
+  width: 22px;
+  height: 22px;
+}
+.tft-v2-nav__label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tft-v2-nav__item[aria-current='page'] {
+  background: var(--tft-v2-blue-soft);
+  color: var(--tft-v2-blue);
+  font-weight: 700;
+}
+.tft-v2-nav__item[aria-current='page'] svg {
+  fill: currentColor;
+}
+/* The central action is larger and rises above the bar, as in V2. */
+.tft-v2-nav__action {
+  justify-self: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--tft-v2-blue);
+  box-shadow:
+    0 0 0 4px #fff,
+    0 6px 16px rgb(29 95 224 / 35%);
+  color: #fff;
+  transform: translateY(-0.85rem);
+}
+.tft-v2-nav__action svg {
+  width: 30px;
+  height: 30px;
+}
+.tft-v2-nav__action:hover {
+  background: #1a52c4;
+}
+/* While reporting, `+` is the current item but keeps its solid look. */
+.tft-v2-nav__action[aria-current='page'] {
+  background: var(--tft-v2-blue);
+  color: #fff;
+}
+.tft-v2-nav__action[aria-current='page'] svg {
+  fill: none;
+}
+.tft-v2-nav__icon {
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 374px) {
+  .tft-v2-activity {
+    grid-template-columns: 4.2rem 1fr auto;
+  }
+  .tft-v2-activity__title {
+    font-size: 0.9rem;
+  }
+  .tft-v2-stories__title,
+  .tft-v2-heading {
+    font-size: 1.05rem;
+  }
+  .tft-v2-nav__label {
+    font-size: 0.66rem;
+  }
+}
+
+/* Desktop layout: see tft-desktop.css. */

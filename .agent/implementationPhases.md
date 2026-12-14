@@ -1,5 +1,145 @@
 # CARE v1.1 Implementation Phases
 
+## Time for Team merge readiness: real-data verification (local) — 7 December 2026
+
+Phase 13 remains the only `in_progress` phase. Local in the `feat/tft-home-v2` worktree, uncommitted, not reviewed by the Main Developer, Product Owner UAT accepted on 8 December 2026. See ADR-0087 and `.agent/tftIntegrationPlan.md` §8b.
+
+- **Done (local):** server drafts (BL-13/INT-08, `TftDraft` + draft photos); INT-11 shift suggestion; CARE Home card opens TFT in integrated preview builds; idempotency claim-before-run; shared Monitoring/Trend/Leaderboard results; seed names that matched real employees replaced.
+- **Verification:** real organization file in a local database only; API unit 176, API integration 209, web-voice 313, web-admin 2; multi-user E2E 30/30 and Default PIC 9/9 on real accounts; 22,273-record load, 30 concurrent users p95 0.57 s warm / 1.6 s after a write; data-isolation scan clean.
+- **For the Main Developer:** unguarded background timers crash the API (`NotificationsService.drain` and two more); 75 incomplete organization rows; no login `returnTo`; push badge counts TFT.
+- **Next:** the merge package (PR split, migration/rollback plan, evidence, handover). INT-04 start date and the release switch remain open.
+
+## Time for Team end-to-end CARE integration (local) — 4 December 2026
+
+Phase 13 remains the only `in_progress` phase. Local in the `feat/tft-home-v2` worktree, uncommitted, not reviewed by the Main Developer. See ADR-0087 and PRD §49.13.
+
+- **Done (local):** additive migration `20261204090000_time_for_team`; `apps/api/src/tft/` (org scope from the CARE snapshot, server-side BL rules, reports with photos, explanations, assessment, corrections, soft delete, monitoring/trend/leaderboard, reminders + review notifications through the outbox, audit), all behind `TFT_ENABLED`; CARE notifications exclude TFT types; web-voice API service (`VITE_TFT_DATA=api`); CARE Admin `/tft` pages; synthetic local seed `apps/api/scripts/seed-tft-local.ts`.
+- **Verification:** API integration tests (5) and a 54-check HTTP smoke run against the local stack; browser end-to-end: Department Head report with photo from web-voice → visible in CARE Admin; Admin assessment → owner notification; Monitoring from server data.
+- **Not built:** server drafts (INT-08), INT-11 shift suggestion, Home card activation; INT-04 start date still to be set.
+- **Next:** Main Developer review of the shared-code touch points listed in ADR-0087, then split into feature PRs into `staging`.
+
+## Time for Team business rules alignment (integration slice 1) — 3 December 2026
+
+Phase 13 remains the only `in_progress` phase. Local, uncommitted, same preview gate. See PRD §49.13 and the proposed `.agent/tftIntegrationPlan.md` (not yet approved).
+
+- **Done (local):** BL-06 explanation reason without minimum; BL-05 no 12-week cutoff (date typed like the report form, any past scheduled date, latest = next scheduled date); BL-02 moved assessed explanation returns to review with history; BL-09/BL-11 reminder comments fixed; V4-001 duplicate Admin titles on desktop; Notifications TFT tab icon-only back button (previous page).
+- **Verification passed:** TFT 138/138 (new BL-02, BL-05, BL-06 and advance-limit tests); typecheck, ESLint, Prettier clean; browser check at 1440 px (single Admin title) and of a July explanation with a 5-character reason.
+- **Integration readiness (4 Dec 2026):** INT register in `.agent/tftIntegrationPlan.md` §8. Product Owner decided INT-02 (own and subordinate units), INT-05 (CARE Admin only; Division Admin read-only), INT-14 (topic required). All other INT items resolved or recommended from existing CARE architecture except INT-04 (start date; built as a setting, required before release).
+- **Next:** Main Developer review of the plan and the shared-code touch points (notification types/tabs, attachments, login `returnTo`, web-admin nav, reminder poller), then slice 2. BL-13 server-side drafts arrive with slice 3.
+
+## Time for Team Refinement V4 — 2 December 2026
+
+Phase 13 remains the only `in_progress` phase. Local, uncommitted, same preview gate. See PRD §49.12.
+
+- **Done (local):** Aktivitas Saya tabs and record menu; Edit Laporan (prefilled two steps, Simpan Perubahan, history) and soft-delete Hapus Laporan under owner + 24-hour rule in menu, direct route and service; Bagikan Aktivitas (authenticated link, copy confirmation, restriction note); Tidak Ada Kegiatan explanations with Admin assessment (Terlaksana / Tidak Terlaksana / Pengecualian, mandatory reasons) in the shared completion engine; simulated TFT Administration (Manajemen Laporan, Peninjauan Kegiatan); CARE | Time for Team notification tabs with reminders and review notifications; draft continuity across the desktop breakpoint.
+- **Verification passed:** TFT 136/136 (new `report/tft-records.test.ts`, `aktivitas/TftV4.test.ts`); web-voice 302/302; typecheck, ESLint, Prettier clean; flag-OFF main gzip 148,291 bytes with no V4 strings; preview spot checks (Aktivitas Saya menu, notification tabs, Admin review) without overflow.
+- **Waiting on decisions/data:** CARE Admin integration and permissions; backend/API; notification scheduling and delivery time, holidays, post-H+1; login destination for deep links; draft persistence policy; the four rule conflicts in PRD §49.12.
+
+## Time for Team Refinement V3 — 2 December 2026
+
+Phase 13 remains the only `in_progress` phase. Local, uncommitted, same preview gate. See PRD §49.11.
+
+- **Done (local):** responsive desktop at CARE's 1280 px breakpoint (CARE sidebar kept, TFT horizontal tabs + Lapor Kegiatan, wide card; Beranda, Aktivitas, Monitoring, Leaderboard, Detail V0.2 with separate back link, centred 760 px forms/gallery/trend); mobile unchanged. Master Data V1.0 (16 canteens grouped by plant, 20 base locations, duplicate names kept apart by id, temporary labels removed); Jum’at Bersih PAD / non-PAD rule in UI and submit; final minimums (Casual = Section Head Up); 12 months with bold "Semua"; Aktivitas Rentang Tanggal; "Peringkat Divisi" removed.
+- **Verification passed:** TFT 101/101; web-voice 267/267; typecheck, ESLint, Prettier clean; flag-OFF main gzip 147,928 bytes (only the pre-existing Home entry tile mentions TFT); dev-preview journeys 8/8 at 390/360 px and V3 desktop/mobile checks 4/4 at 1440/1280/390/360 px: overflow 0, axe 0.
+- **Waiting on decisions/data:** CARE role mapping and higher-level reporting scope; date-range obligation attribution; desktop V0.2 form references; approved desktop reporting-action placement; whether a report draft must survive crossing the desktop breakpoint.
+
+## Time for Team Refinement V2 — 30 November 2026
+
+Phase 13 remains the only `in_progress` phase. Local, uncommitted, same preview gate. See PRD §49.10.
+
+- **Done (local):** minimum-level reporting authorization (Manager and above for Manager Lunch and Jum’at Bersih; Casual pending, open), simulated levels member → director; Jum’at Bersih accountable per Department end to end (units, submit validation, obligations, aggregation, Monitoring, Leaderboard; sample org now stops at Section); three-photo maximum in UI and submit; shift suggestion kept as a day/night convention with official hours recorded; Division-only Leaderboard; shared Bulan (with Semua) + Tahun period on Aktivitas, Monitoring and Leaderboard; Monitoring Rentang Tanggal with validation, cancel and reset; provisional scheduled-date attribution for ranges, centralized.
+- **Verification passed:** TFT 97/97; web-voice 263/263 twice; typecheck, ESLint, Prettier, `git diff --check` clean; flag-OFF main gzip 148,518 bytes, no TFT strings; dev-preview journeys (8 runs, 64 checked steps at 390 and 360 px): overflow 0, axe 0.
+- **Waiting on decisions/data:** official canteen and location lists; CARE role mapping and higher-level reporting scope; Casual minimum level; shared-area and PAD assumptions; date-range obligation attribution.
+
+## Time for Team stakeholder revisions: standardized locations, shifts, reporting authorization — 27–30 November 2026
+
+Phase 13 remains the only `in_progress` phase. Local, uncommitted, same preview gate. See PRD §49.9.
+
+- **Done (local):** times removed; Area → Kantin (Manager Lunch) and Area → Lokasi (Casual, Jum’at) dependent dropdowns from one central catalog with official/development tagging and graceful missing data; PAD restriction for Jum’at Bersih; required shift with device-time suggestion and kept manual choice; activity-specific authorization (simulated role) enforced on cards, `+`, direct routes and submit, with an "Akses terbatas" popup; feed, detail, gallery and Home story show date · shift · place, area; Monitoring and Leaderboard unchanged.
+- **Verification passed:** TFT 88/88, web-voice 254/254 (two consecutive runs; one racy Aktivitas test made deterministic); typecheck, ESLint, Prettier, `git diff --check` clean; flag-OFF main gzip 148,518 bytes, no TFT code; dev-preview journeys (reporting incl. Manager Lunch, PAD Jum’at Bersih, Section Head popup and direct route; Aktivitas; Monitoring; Leaderboard) at 390 and 360 px: 60 checked steps, overflow 0, axe 0.
+- **Waiting on data/decisions:** official canteen and location lists, shift boundaries, "Manager" role mapping, Casual reporting permission, area alignment with CARE's existing area master.
+
+## Time for Team official assets and Monitoring refinements — 27 November 2026
+
+Phase 13 remains the only `in_progress` phase. Local, uncommitted, same preview gate. See PRD §49.8.
+
+- **Done:** official hero banner, TFT logo and report-completion illustration integrated unchanged (byte-identical copies in `features/team/assets/`); the live "CARE" pill over the hero removed (the artwork carries it); Monitoring's obligation-status boxes removed (rules unchanged); Jum'at Bersih tile aligned with the others.
+- **Verification passed:** TFT 78/78, web-voice 244/244; typecheck, ESLint, Prettier, `git diff --check` clean; flag-OFF main gzip 148,518 bytes with no TFT code or assets; flag-ON build emits the two PNGs as hashed assets (logo inlined); dev-preview journeys 54 steps at 390 and 360 px with overflow 0 and axe 0; Home, Monitoring and success screens reviewed visually.
+- **Open:** PWA precache weight of the two images in TFT-enabled builds (decision before release).
+
+## Time for Team Leaderboard: all core TFT features in place — 26–27 November 2026
+
+Phase 13 remains the only `in_progress` phase. Leaderboard is **implemented locally on sample data** on `feat/tft-home-v2`, uncommitted, not released and not approved by the main developer; same `VITE_TFT_PREVIEW` gate. See PRD §49.7. All five core TFT features now exist locally; only Notifications is Coming Soon.
+
+- **Done (local):** level tabs (Departemen default), shared period select, filter with "rank within", podium of three, ranks 4–10 plus "Lihat Semua", every unit opens its Monitoring page. Ranking comes from `leaderboardResult` in `monitoring/tft-completion.ts`, built on the same `completion` as Monitoring.
+- **Verification passed:** TFT 78/78, web-voice 244/244; typecheck, ESLint, Prettier, `git diff --check` clean; flag-OFF main gzip 148,518 bytes (unchanged) with no TFT strings; dev-preview journeys (reporting, Aktivitas, Monitoring, Leaderboard) at 390 and 360 px: 54 checked steps with overflow 0 and axe 0.
+- **Verification pending:** WebKit/iPhone, real CARE API, cross-package `pnpm test:unit` and `test:validation`.
+- **Next:** the holistic TFT audit (Home, Reporting, Aktivitas, Monitoring, Leaderboard) with the Product Owner's deferred improvements; then backend design and real CARE data as one source of truth; commit/PR separately gated.
+
+## Time for Team Monitoring: completion rate, drill-down, trend — 26 November 2026
+
+Phase 13 remains the only `in_progress` phase. Monitoring is **implemented locally with a sample organization and sample participation ("Data contoh")** on `feat/tft-home-v2`, uncommitted, not released and not approved by the main developer; same `VITE_TFT_PREVIEW` gate. See PRD §49.6.
+
+- **Done (local):** Monitoring TMMIN, drill-down Divisi → Departemen → Section (Groups listed), filter sheet, trend chart with monthly table; Monitoring nav item navigates. Completion rules are pure functions (`monitoring/tft-completion.ts`) with provisional defaults: one report per unit per scheduled week, weeks count once started, overall rate = plain average of activity rates.
+- **Verification passed:** TFT 72/72, web-voice 238/238; typecheck, ESLint, Prettier, `git diff --check` clean; flag-OFF main gzip 148,518 bytes (unchanged) with no TFT strings; dev-preview journeys (reporting, Aktivitas, Monitoring) at 390 and 360 px: 46 checked steps with overflow 0 and axe 0.
+- **Verification pending:** WebKit/iPhone, real CARE API, cross-package `pnpm test:unit` and `test:validation`.
+- **Blockers:** business confirmation of the completion formula, targets, holidays and exemptions; real organization mapping; monitoring permissions; backend aggregation; main developer sign-off and ADR.
+- **Acceptance and rule alignment (26 November):** the Product Owner accepted Monitoring functionally with three corrections, now implemented: overall rate = total completed ÷ total applicable obligations; obligations are completed, overdue, due today or not yet due, and only completed + overdue are applicable (future and same-day ones never lower the rate); one completion per unit, activity and week (same-week flexibility stays provisional). Monitoring shows the four states. Re-verified: TFT 73/73, web-voice 239/239, all three journeys (46 steps) overflow 0 and axe 0. Mock data accepted for development; real CARE data must later back Home, Reporting, Aktivitas, Monitoring and Leaderboard as one source of truth. Organizational drill-down and activity history remain open requirements.
+- **Next milestone:** Leaderboard (shares the same `completion` logic), then the holistic TFT audit.
+
+## Time for Team Aktivitas: activity feed, detail and gallery — 26 November 2026
+
+Phase 13 remains the only `in_progress` phase. Aktivitas is **implemented locally with sample and simulated reports** on `feat/tft-home-v2`, uncommitted, not released and not approved by the main developer; same `VITE_TFT_PREVIEW` gate. See PRD §49.5.
+
+- **Done (local):** feed with month picker and activity-type filter (kept in the URL); detail per locked 3-2; documentation gallery with the shared CARE `Lightbox`; Aktivitas nav, "Lihat Semua", the Home story card and "Lihat Aktivitas" now navigate instead of opening Coming Soon. The feed contract gains all photos, the reporter, month/type filtering and a single-report lookup.
+- **Verification passed:** TFT 64/64, web-voice 230/230; typecheck, ESLint, Prettier, `git diff --check` clean; flag-OFF main gzip 148,518 bytes (unchanged) with no TFT strings; dev-preview journeys (reporting and Aktivitas) at 390 and 360 px: 36 checked steps with overflow 0 and axe 0 after fixing unnamed loading placeholders.
+- **Deferred by decision:** download/ZIP/share (3-5, 3-6), the "…" menu, photo zoom, organisation filters, pagination, cleared sample photos (the supplied stock pictures carry an iStock watermark).
+- **Verification pending:** WebKit/iPhone, real CARE API, cross-package `pnpm test:unit` and `test:validation`.
+- **Blockers:** main developer sign-off and ADR for the feed contract; feed and reporter-name visibility rules.
+- **Acceptance (26 November):** the Product Owner accepted Aktivitas functionally after user acceptance review; not the final product. Improvements found in that review wait for one holistic TFT audit (Home, Reporting, Aktivitas, Monitoring, Leaderboard) once all core features exist. Next milestone: Monitoring.
+
+## Time for Team checkpoint: local functional prototype accepted by the Product Owner — 25 November 2026
+
+Phase 13 remains the only `in_progress` phase. The Product Owner accepted the current **local functional prototype** as a development milestone. It covers TFT Home V2 mobile, activity reporting and documentation, the dynamic Cerita dari TMMIN, the searchable and creatable location field, date and time defaults, and multi-select topics. This is not final visual sign-off, main developer approval, backend approval or release authorization. The code is still uncommitted on `feat/tft-home-v2` behind `VITE_TFT_PREVIEW`. See PRD §49.4.
+
+- **Verification at the checkpoint:** as recorded in the UX Audit V1 entry below (TFT 54/54, web-voice 220/220, clean static checks, flag-OFF size unchanged, dev-preview journey with overflow 0 and axe 0 at 390 and 360 px), plus the Product Owner's acceptance of the prototype.
+- **Deferred:** WebKit/iPhone, real camera capture, real CARE API, cross-package `pnpm test:unit` and `test:validation`; desktop redesign and final assets.
+- **Next milestone:** Aktivitas — activity feed and detail, connecting submitted reports, the feed, the detail, Cerita dari TMMIN and "Lihat Aktivitas".
+- **Remaining after that:** backend integration and persistence, organizational mapping, permissions, shared catalog governance, main developer approvals and the ADR, then the commit/PR steps, each separately approved.
+
+## Time for Team UX Audit V1: story, location, date/time, topics — 25 November 2026
+
+Phase 13 remains the only `in_progress` phase. Built locally on top of the reporting slice below, on `feat/tft-home-v2`, uncommitted, not released and not approved by the main developer; same `VITE_TFT_PREVIEW` gate.
+
+- **Done (local):** Home "Cerita dari TMMIN" reads the shared feed (today's latest, else latest earlier with its activity date, else an empty state; "Contoh"/"Simulasi" chips; Lihat Semua → Aktivitas, card → activity detail, both still Coming Soon); searchable creatable location combobox with normalized de-duplication and pending-until-accepted catalog entries; DD/MM/YYYY and 24-hour fields with captured defaults and picker buttons; multi-select topics with five usage-ranked bubbles and a searchable "Kategori Lainnya" selector, per-activity catalogs. See PRD §49.3.
+- **Verification passed:** TFT tests 54/54, web-voice 220/220; typecheck, ESLint, Prettier and `git diff --check` clean; flag-OFF main gzip 148,518 bytes (unchanged) with no TFT strings; dev-preview journey at 390 and 360 px with overflow 0 and axe 0 on every step, including the open time picker, location suggestions and topic selector.
+- **Verification pending:** WebKit/iPhone (native date picker via `showPicker`), real CARE API, access filtering (not modeled), plant priority (no data).
+- **Blockers:** main developer sign-off and ADR for the shared catalog and feed contract; feed access model; location-to-plant data.
+
+## Time for Team activity reporting: local vertical slice — 25 November 2026
+
+Phase 13 remains the only `in_progress` phase. The TFT activity-reporting slice is **implemented locally with sample data and a simulated submission**, on `feat/tft-home-v2` (worktree `../CARE-tft-home-v2`, from `origin/staging` 775d430), uncommitted, not released and not approved by the main developer. It sits behind the same `VITE_TFT_PREVIEW` build gate as TFT Home; the CARE Home entryway stays Coming Soon. TFT Home V2 mobile is accepted in principle (assets and minor polish deferred); the desktop layout is not accepted and needs a separate redesign.
+
+- **Done (local):** TFT Home → card (activity preselected) or `+` → Pilih Kegiatan → step 1 (unit, date, time, location, locked topic category where applicable, optional summary and feed opt-in) → step 2 (1–5 photos via the CARE photo picker, compressed) → submit → success → "Lihat Aktivitas" (TFT Home with the Aktivitas Coming Soon dialog). Leaving an unsent report through TFT controls asks first. `App.tsx` now mounts `TftApp` at `time-for-team/*`; reporting code lives in `features/team/report/` behind a `TftReportService` interface with an in-memory mock. See PRD §49.2.
+- **Verification passed:** 38 TFT unit and flow tests (web-voice 204, 424 across 5 packages); typecheck 6/6; ESLint and Prettier clean; flag-OFF build has no TFT code and `pwa:compat-check` passes (main gzip 148,518 bytes, unchanged); flag-ON build loads TFT as one lazy chunk. The full journey on the dev preview (mock CARE API plus Vite dev) at 390 and 360 px: no horizontal overflow and 0 axe violations on every step; TFT Home preview re-checked at 390, 360 and 1440 px.
+- **Verification pending:** WebKit/iPhone, real camera capture, real CARE API, and `test:validation` on Linux.
+- **Blockers:** main developer sign-off on the preview gate, the contextual TFT shell and navigation, and the reporting data contract (no ADR yet); real unit, Group and location data; backend endpoint and photo storage; reporting permissions; official assets; desktop redesign.
+- **Remaining:** Activities feed and detail, backend integration, then the commit/PR steps, each separately approved.
+
+## Time for Team Home V2: local build, checks clean, preview reviewed — 23–25 November 2026
+
+Phase 13 remains the only `in_progress` phase. The TFT Home V2 milestone is **in progress, paused between approvals**: implemented locally on `feat/tft-home-v2` (worktree `../CARE-tft-home-v2`, from `origin/staging` 775d430), uncommitted, not released, and not approved by the main developer. The CARE Home entryway stays Coming Soon (PRD §49).
+
+- **Done (local):** TFT Home under `apps/web-voice/src/features/team/home/` with the locked V2 sections, three activity cards, the TFT-only five-item bottom navigation, one reusable Coming Soon dialog for every unbuilt destination, and a sample-only story marked "Contoh". `App.tsx` registers the lazy `/time-for-team` route only when `VITE_TFT_PREVIEW=true` and lets TFT replace the CARE chrome on mobile. Desktop (CARE sidebar plus a centred TFT column) is provisional. The legacy prototype is unchanged.
+- **Verification passed (25 November, after the approved lint/format/flag-OFF fixes and CSS sizing/contrast fixes):** ESLint and Prettier clean; 18/18 TFT unit tests; web-voice 184/184 (404 across 5 packages on 23 November); typecheck in all 6 workspace projects; flag-OFF build with no TFT Home code or `time-for-team` route in the output, Coming Soon entryway present, and `pwa:compat-check` (main gzip 148,518 of 166,640 bytes); flag-ON build (route registered, TFT Home in its own lazy chunk).
+- **Local visual preview (25 November, approved):** flag-ON build with a mocked API at 390×844, 360×800 and 1440×900: no horizontal overflow, axe 0 violations, no clipped labels; CARE navigation absent inside TFT on mobile and restored on return; all 9 Coming Soon dialogs open, close and return focus; the CARE Home entryway stays Coming Soon. The first run showed type and spacing about 20–25% larger than V2 and a placeholder-caption contrast failure; both were fixed in `tft-home.css`.
+- **Verification pending:** `test:validation` 6/9, with 3 suspected Windows-only failures not yet confirmed on Linux (two of them were already recorded failing on clean staging on Windows). Not covered: WebKit/iPhone, tablet widths, real API runs, and review with the real assets.
+- **Remaining visual gaps:** the story meta row wraps at 390 px; cards and activity icons are slightly smaller than V2; the `+` rises a little higher; the Manager Lunch icon shows two people instead of three; hero, TFT mark and story photo are placeholders.
+- **Blockers:** main developer sign-off on the TFT contextual navigation, the `WorkforceShell` change and the build-flag gate (no ADR yet); original hero artwork, official TFT logo and story photo; team approval of the desktop layout.
+- **Remaining:** optional visual polish (approval needed), assets and a repeat preview against the V2 PNG, ADR after sign-off, then the commit/PR steps, each separately approved. Reporting, activities feed, monitoring, leaderboard, obligations and permissions are out of scope for this milestone.
+
+See PRD §49.1; details and exact next steps are in sessionHandoff.md.
+
 ## Container gate: libxslt and krb5-libs pins — 12 November 2026
 
 Phase 13 remains the only `in_progress` phase. The pull-request run for PR #135 (Time for Team) failed "Production containers and routing" on new `libxslt` advisories in the frozen Alpine bases; `staging` itself had passed on 10 November. `fix/pin-libxslt-1.1.43` (from `origin/staging` 63cfece) pins `libxslt=1.1.43-r4` in both web images and in the Postgres runtime, which also needs `krb5-libs=1.22.3-r0` (ADR-0041 section "12 November 2026"). PR #135 waits on this fix.

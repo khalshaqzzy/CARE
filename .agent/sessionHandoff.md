@@ -48,6 +48,382 @@
 
 **Next:** PR to `staging`; after deploy, owner checks how many never-activated accounts have no birth date (they need an Admin reset). Follow-up: email OTP on first login and recovery (design of 17 November).
 
+## Time for Team launch controls — 8 December 2026
+
+**Objective:** let TFT merge and deploy without reaching employees, and let CARE Admin launch it without code changes or redeploy (user request, 8 December). Not merged or deployed.
+
+**Changes:** `TftLaunchSetting` (single row in the TFT migration; access Closed, no start date) and `TftLaunchService`; `TFT_ENABLED` / `TFT_START_DATE` removed from `config.ts` and `.env.example`; guards: employee routes 404 while closed except `GET /tft/access`, Admin routes for CARE Admin always and Division Admin only while open; reports and explanations before the start date refused; completion, Monitoring, Trend, Leaderboard (cache key includes the date) and reminders count from the start date, reminders off while closed; `GET/PUT /admin/tft/launch` with Monday rule, open-needs-date, version check, post-launch lock (reason ≥10 + `UBAH TANGGAL MULAI`) and `TFT_LAUNCH` audit. CARE Admin: Peluncuran tab (`TftLaunchPanel.tsx`). Workforce: `tft-access.ts`; production builds always use the API; the Home card asks the API on each tap (Coming Soon while closed); `/time-for-team` shows not-available while closed; sample data only in development. ADR-0087 decision 1, integration plan and merge package updated.
+
+**Checks:** TFT integration 7/7 (new launch tests), API unit, Admin unit 2/2, workforce 313/313, type checks, ESLint, Prettier, workforce build and PWA gate (main 151,073 bytes gzip). Browser (local real-data preview): Peluncuran tab, Monday rule, confirmation, locked date dialog, history; employee `GET /tft/access` on the preview API. The local preview is open with start date 30 November 2026.
+
+## Time for Team merge readiness on real organization data (local) — 7 December 2026
+
+**Objective:** finish multi-user E2E and technical verification on real employee data, fix TFT defects, document shared CARE issues, and deliver a real-data preview for Product Owner UAT. Nothing committed, pushed, merged or deployed.
+
+**Changes (uncommitted, on top of 4 December):** server drafts (`tft-drafts.service.ts`, `TftDraft`, draft photo routes, web-voice `TftReportDraft.tsx` + `TftServerDrafts.test.ts`); INT-11 in `tft-shift.ts`; Home card opens TFT in integrated preview builds (`TimeForTeam.tsx`); `TFT_PAD_DIVISION` default `Plant Administration Div`; `tft.service.ts` idempotency claim-before-run and shared Monitoring/Trend/Leaderboard results; integration test for a simultaneous retry; two web tests given load-safe timeouts; fictional names in `seed-tft-local.ts`. Official TFT logo (user decision, 7 December): the orange `#f97316` heart-handshake outline, drawn by `features/team/TftLogo.tsx` on the CARE Home card and the TFT header; CARE Admin's TFT menu uses the same shape. The old heart-with-diamond `TFT_Logo.png` is retired to `.cache/retired-assets/`.
+
+**Local stack:** after the 5 December reboot Windows reserves ports 54304–54803, so Postgres now runs as `care-tft-pg2` on 127.0.0.1:55349 (same data volume as the stopped `care-tft-pg`; databases `care_tft`, `care_tft_test`, `care_tft_real`, `care_tft_ci`). Portable Node 22.23.4 is in this session's scratchpad (reboots clear it). Launchers in `.cache/tft-dev/`: `api-real.cmd` (port 3000, `care_tft_real`, held to 127.0.0.1 by `bind-localhost.cjs`), `web-live.cmd` (http://127.0.0.1:4183), `admin.cmd` (http://localhost:4184). Real accounts sign in with their registration number as the first password (CARE's import default). Later on 7 December the API crashed on the shared `ImportsService.processNext` P2028 timer bug and another session's CARE API took port 3000, so the preview moved to the `-3010` launchers: API 127.0.0.1:3010 (restarts itself after a crash), web-voice http://127.0.0.1:4185, CARE Admin http://localhost:4186.
+
+**8 December:** reminder runner stability fix in `tft-notify.service.ts` (organization loaded once per run via `TftOrgService.recipientsIn`; sent reminders skipped by one key lookup; new ones written in batches of 100). Before, every 10-minute run retried all of the day's reminders, about 540 failing transactions per run. Measured on a copy of the real data: 622 reminders in 1.0 s, repeat runs 0.06 s with no writes. API unit 176/176 and TFT integration 6/6 rerun after the fix. Logo checked in the browser on both screens and the Admin menu. The 4183/4184 servers are stopped (they talked to the other session's API on 3000); `care-tft-pg2` now restarts by itself (`unless-stopped`) after it stopped overnight.
+
+**Checks:** see `.agent/tftIntegrationPlan.md` §8b.
+
+**UAT:** Product Owner accepted on 8 December 2026.
+
+**Open:** INT-04 start date; release switch; Main Developer review (timer crash and other shared issues in §8b); creating the three PR branches from staging and opening the PRs (needs go-ahead). Merge package: `.agent/tftMergePackage.md` (8 December; also added `apps/api/scripts/tft-openapi.ts` and hooks in `enrich-openapi.ts`, because CI's generated-contract check failed on the TFT endpoints). Delete the real-data copies in `.cache/tft-real/`, `care_tft_real` and the scratchpad account lists now that UAT has ended (waiting for the user's go-ahead).
+
+## Time for Team end-to-end CARE integration (local) — 4 December 2026
+
+**Objective:** run TFT on the real CARE API, database, authorization and CARE Admin in the isolated worktree, with a synthetic organization (no real HR data). Nothing committed, pushed or deployed.
+
+**Changes (uncommitted):** migration `20261204090000_time_for_team`; `apps/api/src/tft/` (module, controllers, services, `rules/` server copies); `config.ts` (`TFT_ENABLED`, `TFT_START_DATE`, `TFT_PAD_DIVISION`), `app.module.ts`, `media.service.ts`, `notifications.service.ts` (TFT types excluded); `apps/api/scripts/seed-tft-local.ts`; `apps/api/test/integration/tft.integration.test.ts`; web-voice `tft-api-service.ts` (+ test), `tft-data-mode.ts`, `tft-preview-service.ts`, "Data contoh"/"Simulasi" labels hidden in live mode; web-admin `features/tft/` and `App.tsx` menu; ADR-0087; `.env.example`.
+
+**Local stack:** Postgres container `care-tft-pg` (127.0.0.1:54349, `care_tft`, `care_tft_test`); launchers in `.cache/tft-dev/` (`api.cmd` port 3000, `web-live.cmd` http://127.0.0.1:4183/time-for-team, `admin.cmd` http://localhost:4184/tft). Accounts 99000001–99000060, `tft-admin`, `tft-divadmin`; password in the seed file. Stop the API before reseeding.
+
+**Checks:** see the session's final report (API integration 5/5, smoke 54/54, browser end-to-end, web-voice and web-admin suites).
+
+**Found, not fixed (shared CARE code):** `NotificationsService` runs `void this.drain()` every 2 s with no catch; one Prisma transaction timeout (P2028) crashes the whole API process. Happened twice locally under load.
+
+**Open:** INT-08 server drafts; INT-11; INT-04 start date value; Main Developer review; PR split.
+
+## Time for Team business rules alignment and integration plan — 3 December 2026
+
+**Objective:** read `TFT_BUSINESS_RULES_MASTER.md` V1.0, propose the CARE integration plan, then implement its slice 1 (preview rule fixes). Nothing is committed or approved by the main developer.
+
+**Changes (uncommitted):**
+
+- New `.agent/tftIntegrationPlan.md`: reuse map of existing CARE pieces (PolicyService capabilities, OrganizationUnit/snapshots, Notification + Outbox + Web Push, MediaService/Attachment, AuditEvent, IdempotencyRecord, WorkingCalendarException, web-admin), gaps (no Section table, TFT area "Karawang 1 & 2" vs `Area` enum, notification module split, login `returnTo`), proposed additive schema, API module, seven delivery slices and the INT decisions each needs.
+- Slice 1, under `apps/web-voice/src/features/team/`: `report/tft-records.ts` (`exceptionDateProblem`, no reason minimum, `exceptionDates` removed, reminder comments), `report/tft-report-service.ts` (date check, BL-02 reassessment in `updateException`), `report/TftExceptionPage.tsx` (date via `TftDateField`), `report/TftReportDraft.tsx` (explanation draft date as DD/MM/YYYY), `admin/TftAdminPages.tsx` (no duplicate desktop title), `notifications/TftNotificationCenter.tsx` + CSS (icon-only back button on the Time for Team tab: previous page, or Time for Team when opened from a deep link), tests in `report/tft-records.test.ts` and `aktivitas/TftV4.test.ts`.
+- PRD §49.13; §49.12 conflict paragraph now points to the approved decisions.
+
+**Checks:** TFT 138/138; typecheck/ESLint/Prettier clean; browser spot checks. Prettier on Windows rewrote line endings of three untouched tracked files; they were restored with `git checkout`.
+
+**Integration readiness (4 Dec 2026):** `.agent/tftIntegrationPlan.md` §8 now holds the INT decision register. Product Owner decided INT-02 (own and subordinate units), INT-05 (CARE Admin only; Division Admin read-only for its division), INT-14 (topic required). Resolved from CARE architecture: INT-01 (PolicyService positions; Default PIC reports for its department; Global PIC and away substitutes get no TFT scope), 03, 06, 08, 09, 10, 12, 13, 16. Recommended defaults: INT-07 (send on holidays), INT-11 (Siang 06:30–18:29, Malam 18:30–06:29, night date = shift start), INT-15 (explanations never in Semua Aktivitas). BL-03 advance limit stays at the next scheduled date. No code changed for this step; the preview already matches the decided items.
+
+**Open:** INT-04 TFT start date (the Product Owner skipped it; planned as `TFT_START_DATE` setting, needed before release); Main Developer review of the plan and shared-code touch points; INT-11 suggestion change not yet applied to the preview. Earlier build snapshot ZIP (`.cache/tft-snapshots/`) predates these changes.
+
+## Time for Team Refinement V4 — 2 December 2026
+
+**Objective:** implement `TFT_Refinement_V4.md` (PRD §49.12). Nothing is committed or approved by the main developer.
+
+**Changes (uncommitted), under `apps/web-voice/src/features/team/` unless noted:**
+
+- Rules and data: `report/tft-records.ts` (new: ownership, 24-hour window, history, obligation state, explanation limits, reminder config), `report/tft-report-service.ts` (records with owner/history/soft delete, explanations, assessments, admin queries, notifications, `subscribe`; options `viewer`, `records`, `now`, `reminders`, `sampleParticipation`), `report/tft-report-types.ts`, `monitoring/tft-completion.ts` (`DoneCheck` may return done/missed/exempt).
+- Preview wiring: `tft-preview-service.ts` (new: one service per account shared with notifications; `?simulasi-peran`, `?simulasi-admin=ya`), `aktivitas/tft-preview-records.ts` (new demo records), `TftApp.tsx` (viewer + routes), `report/tft-viewer.tsx` (new), `tft-routes.ts` (edit, exception, admin, notifications).
+- Screens: `aktivitas/TftRecordActions.tsx` (new menu, share, delete), feed/detail/parts, `report/TftEditReportPage.tsx`, `report/TftExceptionPage.tsx` (new), details/photos/success pages, `report/TftReportDraft.tsx` (store outside React), `admin/` (new), `notifications/` (new), `home/TftLayout.tsx` (form keys, real bell), `home/TftHomePage.tsx` (admin entry); `home/TftComingSoonDialog.tsx` removed (unused). Outside TFT: `src/App.tsx` lazily wraps the notifications route only when the preview flag is on.
+- Tests: new `report/tft-records.test.ts`, `aktivitas/TftV4.test.ts`; Home test updated for the bell.
+
+**Checks:** TFT 136/136; web-voice 302/302; typecheck/ESLint/Prettier clean; flag-OFF main gzip 148,291 bytes, no V4 strings.
+
+**Review in the preview:** `http://127.0.0.1:4183/time-for-team` (terminal tabs "TFT mock API" and "TFT web V4"). Admin: add `?simulasi-admin=ya` once (`tidak` turns it off). Seeded records are in November: `/time-for-team/aktivitas?tab=saya&periode=2026-11`. Notifications: `/notifications?tab=tft`.
+
+**Open:** PRD §49.12 conflicts and pending list; the holistic TFT audit and every earlier deferred item.
+
+## Time for Team Refinement V3 — 2 December 2026
+
+**Objective:** implement `TFT_Refinement_V3.md` and Master Data V1.0 as one batch (PRD §49.11). Nothing is committed or approved by the main developer.
+
+**Changes (uncommitted), under `apps/web-voice/src/features/team/`:**
+
+- Desktop: `home/tft-desktop.css` (new; every rule inside the 1280 px query, scoped to `.tft-v2[data-desktop]`), `home/TftLayout.tsx` (`TftTopNav`, `TftPageTitle`, `useBackTarget`; desktop header always shows the brand), `tft-routes.ts` (`backLinkLabel`), `report/TftReportChrome.tsx` (`PageHeading desktop`), page wrappers in Aktivitas, Detail, Monitoring, Trend, Leaderboard and the report pages; `home/tft-home.css` provisional desktop block removed.
+- Master data: `report/tft-locations.ts` rewritten (`MASTER_CANTEENS`, `MASTER_LOCATIONS`, `masterLocationCatalog`, `groupPlaces`, `placeLabel`); `report/tft-report-service.ts`, `report/tft-report-validation.ts`, `report/TftReportDetailsPage.tsx` (plant optgroups).
+- Authorization: `report/tft-authorization.ts` (Casual = `section-head`).
+- Period: `monitoring/TftPeriodSelect.tsx` (`MONTHS`, all 12, bold Semua), `aktivitas/TftActivityFeedPage.tsx` + `report/tft-report-types.ts` (`from`/`to` range), `leaderboard/TftLeaderboardPage.tsx` (no "Peringkat Divisi"), CSS in `aktivitas/`.
+- Tests updated: validation, report flow, Aktivitas, Home (clock pinned), Monitoring, Leaderboard. `.cache/tft-preview` specs updated; new `desktop-v3.spec.ts` + `v3.config.ts`.
+
+**Checks:** TFT 101/101; web-voice 267/267; typecheck/ESLint/Prettier clean; flag-OFF main gzip 147,928 bytes; journeys 8/8 and V3 checks 4/4, overflow 0, axe 0.
+
+**Review in the preview:** `http://127.0.0.1:4183/time-for-team` at ≥ 1280 px for desktop, narrower for mobile. Populated Monitoring/Leaderboard: `?periode=2026-11` (December has nothing due yet).
+
+**Open:** PRD §49.11 pending list; breakpoint remount loses a draft; the holistic TFT audit and every earlier deferred item.
+
+## Time for Team Refinement V2 — 30 November 2026
+
+**Objective:** implement `TFT_REFINEMENT_V2_2026-11-30.md` as one batch (PRD §49.10). Nothing is committed or approved by the main developer.
+
+**Changes (uncommitted), under `apps/web-voice/src/features/team/`:**
+
+- `report/tft-authorization.ts` rewritten (`TFT_LEVELS`, `MINIMUM_REPORTING_LEVEL`, `meetsLevel`, `requiredLevel`); `home/TftRestrictedDialog.tsx` copy; `TftApp.tsx` role doc.
+- `home/tft-activities.ts` (Jum’at Bersih level Department; `TftOrganizationLevel` drops Group), `home/TftActivityCard.tsx`, `report/tft-report-options.ts` (Department units for Jum’at Bersih; `PHOTO_MAX = 3`), `monitoring/tft-sample-org.ts` (no Group units), `report/tft-report-service.ts` (photo-count and unit checks on submit; year feed query; Division-only leaderboard), `report/TftReportPhotosPage.tsx` (n/3 counter), `report/tft-shift.ts` (`OFFICIAL_SHIFT_HOURS`, convention comment).
+- `monitoring/tft-monitoring-types.ts` (range period; simplified leaderboard query/result), `monitoring/tft-monitoring-params.ts` (range parsing, `periodKey`, `periodYear`), `monitoring/tft-completion.ts` (range bounds, attribution rule comment, `leaderboardResult(inputs, level = 'Divisi')`), `monitoring/TftPeriodSelect.tsx` (shared `TftPeriodFields`, top-bar `TftPeriodSelect`), `monitoring/TftMonitoringFilter.tsx` (shared `TftFilterDialog` with optional organization and date range), `monitoring/TftMonitoringPage.tsx`, `monitoring/useMonitoringParams.ts`, `leaderboard/TftLeaderboardPage.tsx` (Division only), `aktivitas/TftActivityFeedPage.tsx` (`periode` param, shared filter), `aktivitas/tft-feed.ts` (`recentMonths` removed), CSS in `aktivitas/`, `monitoring/`, `leaderboard/`.
+- Tests updated: validation, report flow, Monitoring, Leaderboard, Aktivitas, Home. `.cache/tft-preview/*.spec.ts` updated.
+
+**Checks:** TFT 97/97; web-voice 263/263 twice; typecheck/ESLint/Prettier/diff clean; flag-OFF main gzip 148,518 bytes; 64 journey steps clean at 390 and 360 px. A 360 px clip of the Filter button found during review was fixed (month field shrinks; select right padding trimmed).
+
+**Review in the preview:** `http://127.0.0.1:4183/time-for-team` (Manager). Levels: append `?simulasi-peran=` with `member`, `group-leader`, `section-head`, `manager`, `division-head` or `director` (remembered per browser tab).
+
+**Open:** PRD §49.10 pending list; the holistic TFT audit and every earlier deferred item.
+
+## Time for Team stakeholder revisions (locations, shift, authorization) — 27–30 November 2026
+
+**Objective:** implement `TFT_POST_S_REQUIREMENTS_IMPLEMENTATION_V1_2026-11-27.md` as one batch (PRD §49.9). Nothing is committed or approved by the main developer. Earlier the same day a 43-screenshot reference capture was delivered (`D:\data c23\download\Time for Team (TFT) - CARE\TFT_Actual_UI_Reference_2026-11-27.zip`; script `.cache/tft-preview/capture.spec.ts`, now out of date for the form fields).
+
+**Interruptions:** the session dropped twice mid-command (26–27 and 27–30 November). Each time the last edit had not landed and was re-applied from a script saved in the session scratchpad; check that edits landed after any drop.
+
+**Changes (uncommitted), under `apps/web-voice/src/features/team/`:**
+
+- New `report/tft-locations.ts` (catalog types, `placeOptions`, PAD rule, `previewLocationCatalog`), `report/tft-shift.ts` (`suggestShift`, provisional `SHIFT_SUGGESTION`), `report/tft-authorization.ts` (`simulatedPermissions`, `TftReportForbiddenError`), `home/TftRestrictedDialog.tsx`.
+- `report/tft-report-types.ts` (input/feed without times; `shift`, `location`, `areaName`; `divisionId` on units; `getReportingPermissions`, `getLocationCatalog`; `locationLabel`), `report/tft-report-validation.ts` (draft `shift`, `area`, `place`; new messages), `report/tft-report-service.ts` (role, catalog checks, permission check on submit; location creation removed), `report/tft-report-options.ts` (units with divisions, PAD and non-PAD sample groups; sample locations removed), `report/TftReportDetailsPage.tsx` (rewritten form; `RestrictedReport` guard), `report/TftReportPhotosPage.tsx` (guard, forbidden handling), `report/TftDateTimeFields.tsx` (time field removed), `report/tft-datetime.ts` (time helpers removed), `report/tft-report.css`.
+- `home/TftLayout.tsx` (permissions context `useTftPermissions`, restricted dialog, intent check), `TftApp.tsx` (`?simulasi-peran=` role), `monitoring/tft-sample-org.ts` (sample group B1), `aktivitas/*` and `home/TftHomePage.tsx` (date · shift · place display via `ReportMeta`/`locationLabel`; `formatDuration` removed), `aktivitas/tft-sample-feed.ts` (no times; shift/area null).
+- Tests rewritten or adapted: `report/tft-report-validation.test.ts`, `report/TftReportFlow.test.ts`, `aktivitas/TftAktivitas.test.ts`, `home/TftHomePage.test.ts`, `monitoring/TftMonitoring.test.ts`. `.cache/tft-preview/report-flow.spec.ts` updated.
+
+**Checks:** TFT 88/88; web-voice 254/254 twice; typecheck/ESLint/Prettier/diff clean; flag-OFF main gzip 148,518 bytes (the only "Karawang" strings there are CARE's existing Voice area options); 60 journey steps clean at 390 and 360 px.
+
+**Review in the preview:** `http://127.0.0.1:4183/time-for-team` (Manager role by default); `http://127.0.0.1:4183/time-for-team?simulasi-peran=section-head` for the restricted popup (`=manager` to switch back; remembered per browser tab).
+
+**Open:** official location lists and shift boundaries; "Manager" role mapping and Casual permission; area alignment with CARE's area master; the holistic TFT audit and every earlier deferred item.
+
+## Time for Team official assets and Monitoring refinements — 27 November 2026
+
+**Requested by the Product Owner:** align the Jum'at Bersih tile, remove the Monitoring status boxes, and integrate three official assets unchanged.
+
+**Changes (uncommitted):** new `apps/web-voice/src/features/team/assets/` (`TFT_Hero_Banner.png`, `TFT_Logo.png`, `TFT_Report_Completion.png`, SHA-1 identical to the files in `D:\data c23\download\`); `home/TftHomePage.tsx` (banner image, pill removed), `home/TftLayout.tsx` (`TftMark` image), `report/TftReportSuccessPage.tsx` (illustration), `home/tft-home.css`, `report/tft-report.css`, `monitoring/TftMonitoringPage.tsx` (status `dl` removed), `monitoring/tft-monitoring.css` (status styles removed; sparkle positioned in tile, feed-head and table icons), `home/TftHomePage.test.ts` (hero check).
+
+**Checks:** TFT 78/78, web-voice 244/244, typecheck/ESLint/Prettier/diff clean, flag-OFF size unchanged with no TFT assets, 54 journey steps clean, screenshots reviewed.
+
+**Open:** in TFT-enabled builds the PWA precaches the banner and the 1.57 MB illustration; decide before release. The approved sheet overlap still covers the banner's lowest ~1 rem, as in the locked V2 layout. Everything listed in earlier entries stays open.
+
+## Time for Team Leaderboard — 26–27 November 2026
+
+**Objective:** the Leaderboard milestone, the last core TFT feature; proposal approved with all defaults (PRD §49.7). Monitoring was accepted functionally first with the rule alignment recorded in the Monitoring entry below. Nothing is committed or approved by the main developer.
+
+**Interruption:** the session ended mid-command on 26 November. On resume the page and CSS files existed but the route, intent and nav wiring had not been written; it was re-applied and verified. The preview servers had stopped and were restarted with the documented commands.
+
+**Uncommitted changes (in addition to the entries below), under `apps/web-voice/src/features/team/`:**
+
+- New `leaderboard/`: `TftLeaderboardPage.tsx` (tabs, podium, list, filter reuse, URL state), `tft-leaderboard.css`, `TftLeaderboard.test.ts`.
+- `monitoring/tft-completion.ts`: `leaderboardResult`; `tft-monitoring-types.ts`: leaderboard query, entry and result; new `TftPeriodSelect.tsx`, now used by Monitoring as well.
+- `report/tft-report-types.ts` and `tft-report-service.ts`: `getLeaderboard`. `TftApp.tsx`: route. `tft-routes.ts`: `leaderboard`. `home/tft-intents.ts`: only `notifications` is Coming Soon. `home/TftLayout.tsx`: Leaderboard navigates and is marked current. `home/TftHomePage.test.ts`: Leaderboard removed from the Coming Soon cases.
+
+**Checks run:** TFT 78/78 and web-voice 244/244; `tsc -b`, ESLint, Prettier, `git diff --check` clean; flag-OFF main gzip 148,518 bytes, no TFT strings. `.cache/tft-preview/dev.config.ts` now also runs `leaderboard.spec.ts`: 8 runs, 54 steps at 390 and 360 px with overflow 0 and axe 0.
+
+**Open for the audit (not fixed now, as agreed):** long names wrap to two lines in ranking rows; the "Departemen" tab label is tight at 360 px; plus the Product Owner's deferred improvements from each milestone.
+
+**Next step:** the holistic TFT audit once the Product Owner starts it; still open are real CARE data as one source of truth, organizational drill-down and activity history requirements, permissions, completion-rule confirmation, desktop redesign, final assets, and main developer approvals with the ADR. Commit/PR remain separately gated.
+
+## Time for Team Monitoring — 26 November 2026
+
+**Objective:** the Monitoring milestone, proposal approved with all recommended defaults (PRD §49.6). Nothing is committed or approved by the main developer. Aktivitas was accepted functionally first (entry below); its improvement ideas wait for the holistic TFT audit.
+
+**Uncommitted changes (in addition to the entries below), under `apps/web-voice/src/features/team/`:**
+
+- New `monitoring/`: `tft-monitoring-types.ts` (org unit, period, query and result contracts), `tft-completion.ts` (pure rules: `weekStart`, `scheduledDates`, `completion`, `monitoringResult`, `trendResult`), `tft-sample-org.ts` (5 divisions; contains the report form's sample units), `tft-monitoring-params.ts` and `useMonitoringParams.ts` (URL state, rate formatting), `TftMonitoringPage.tsx` (TMMIN and unit view, ranking), `TftMonitoringFilter.tsx` (form mounted per opening), `TftMonitoringCharts.tsx` (SVG ring, bars, trend line; no new dependency), `TftTrendPage.tsx`, `tft-monitoring.css`, `TftMonitoring.test.ts`.
+- `report/tft-report-types.ts` and `tft-report-service.ts`: `getOrganization`, `getMonitoring`, `getTrend`; the mock combines fixed sample participation (hash per unit and week) with simulated reports by unit id.
+- `home/TftLayout.tsx`: `useTftBack` page override for the back arrow (used by Monitoring and the trend), Monitoring intent navigates, nav current state. `home/tft-intents.ts`: `monitoring` is no longer Coming Soon. `tft-routes.ts`: `monitoring`, `monitoringUnit`, `trend`, `inMonitoring`, trend header title. `TftApp.tsx`: the three routes. `home/TftHomePage.test.ts`: Monitoring removed from the Coming Soon cases.
+
+**Checks run:** TFT 72/72 and web-voice 238/238; `tsc -b`, ESLint, Prettier, `git diff --check` clean; flag-OFF main gzip 148,518 bytes, no TFT strings. `.cache/tft-preview/dev.config.ts` now runs `report-flow`, `aktivitas` and the new `monitoring.spec.ts`: 6 runs, 46 steps at 390 and 360 px with overflow 0 and axe 0.
+
+**Rule alignment (after the Product Owner's review, same day):** `completion` now classifies every obligation as completed, overdue, due today or not yet due; rate = completed ÷ (completed + overdue), also overall (the first version averaged activity rates and counted a week as due once started). `TftActivityCompletion` has `done`, `overdue`, `dueToday`, `upcoming`, `applicable`; `TftMonitoringResult` has `totals`. Monitoring shows the four counts; the "Bulan berjalan…" note is gone. Re-verified: TFT 73/73, web-voice 239/239, ESLint/Prettier/diff clean, journeys 46 steps clean. Rank names still wrap to two lines at 360–390 px (for the audit).
+
+**Mock-only / not verified:** organization and participation are samples; all users see all of TMMIN; WebKit/iPhone, real API, cross-package unit tests and `test:validation` not run.
+
+**Next step:** Leaderboard milestone (proposal first; it must reuse `completion`), then the holistic TFT audit; commit/PR remain separately gated. Still open: real CARE data as one source of truth, organizational drill-down and activity history, and every earlier deferred item.
+
+## Time for Team Aktivitas: feed, detail and gallery — 26 November 2026
+
+**Objective:** the "Aktivitas — Activity Feed & Detail" milestone from the 25 November resume point. The proposal was approved with all recommended defaults (recorded in PRD §49.5). Nothing is committed or approved by the main developer. Restart instructions in the end-of-day entry below still apply.
+
+**Resume check:** worktree unchanged overnight (`feat/tft-home-v2` at 775d430, same uncommitted files, no fetch run). The preview restarted with the documented commands; the reporting journey passed at 390 and 360 px before any change.
+
+**Uncommitted changes (in addition to the entries below), under `apps/web-voice/src/features/team/`:**
+
+- New `aktivitas/`: `TftActivityFeedPage.tsx` (month select, filter dialog, cards), `TftActivityDetailPage.tsx` (facts, Deskripsi, thumbnails, "Dibuat oleh", `NotFound`), `TftActivityGalleryPage.tsx`, `TftFeedParts.tsx` (activity head, origin chip, photo alt), `useFeedItem.ts`, `tft-feed.ts` (month, duration and date formatting, filter parsing), `tft-sample-feed.ts` (three current-month "Contoh" reports with generated placeholder photos), `tft-aktivitas.css`, `TftAktivitas.test.ts`.
+- `TftApp.tsx`: Aktivitas routes; without an injected service it builds the mock from the CARE session (`useAuth`) so simulated reports carry the reporter's name and unit.
+- `tft-routes.ts`: `activities`, `activity(id)`, `gallery(id)`, `feedRoute`, `inActivities`, `headerTitle`, back targets for the new pages.
+- `home/tft-intents.ts` (`activities` with `highlight`, `activity` with `from` and `feedSearch`, `opensComingSoon`), `home/TftLayout.tsx` (navigates for both, page titles in the header, Aktivitas nav current, back keeps the feed's search), `home/TftHomePage.tsx` (story uses `photos[0]`, opens the detail), `home/tft-story.ts` (sample moved out), `report/TftReportSuccessPage.tsx` ("Lihat Aktivitas" replaces the success screen with the feed), `report/tft-report-types.ts` and `tft-report-service.ts` (feed contract), and the updated Home, flow and validation tests.
+
+**Checks run:** TFT 64/64 and web-voice 230/230 (`vitest run`); `tsc -b` in web-voice, ESLint, Prettier and `git diff --check` clean; flag-OFF build main gzip 148,518 bytes with no TFT strings. `.cache/tft-preview/dev.config.ts` now runs `report-flow.spec.ts` (ending updated: feed after sending, Home story, own detail) and the new `aktivitas.spec.ts`; 36 steps at 390 and 360 px with overflow 0 and axe 0 after giving loading placeholders `role="status"`.
+
+**Mock-only / not verified:** every report is visible to everyone; reports vanish on reload (detail then shows "Aktivitas tidak ditemukan"); sample photos are generated frames; the "Dummy Stock Pictures" were not used because one carries an iStock watermark. WebKit/iPhone, real camera, real API, cross-package unit tests and `test:validation` not run.
+
+**Decisions for the main developer and product owner:** who may see which reports and reporter names; the "…" menu contents; download/ZIP/share link; organisation filters and pagination; cleared sample photos; ADR for the feed contract together with the earlier pending items.
+
+**Acceptance (26 November):** the Product Owner accepted Aktivitas functionally (not final). New improvement ideas from the review are deliberately held for a holistic TFT audit after Monitoring and Leaderboard exist; all outstanding items above stay open.
+
+**Next step:** Monitoring milestone, proposal first (awaiting approval); commit/PR remain separately gated.
+
+## Time for Team end of day: prototype accepted, resume at Aktivitas — 25 November 2026
+
+**Checkpoint:** the Product Owner accepted the current local functional prototype as a development milestone (PRD §49.4). The scope is TFT Home V2 mobile, the reporting and documentation flow, the dynamic Cerita dari TMMIN, location search and add, date and time defaults, and multi-select topics. This is not final visual sign-off, main developer approval, backend approval or release authorization. This entry supersedes the next steps of the entries below; their technical detail still applies.
+
+**State:**
+
+- **Worktree:** `C:/Users/ASUS/Documents/GitHub/CARE-tft-home-v2`, branch `feat/tft-home-v2` at 775d430 (`origin/staging`), no upstream.
+- **Uncommitted changes:** `.agent/PRD.md`, `implementationPhases.md`, this file, `apps/web-voice/src/App.tsx`; untracked `apps/web-voice/src/features/team/TftApp.tsx`, `tft-routes.ts`, `home/`, `report/`.
+- Nothing is staged, committed or pushed. Other worktrees, including the main checkout and `../CARE-tft`, were not touched.
+- **Verification:** the latest results are in the UX Audit V1 entry below.
+- **Preview servers:** both TFT preview servers (mock API on 127.0.0.1:3000, Vite on 127.0.0.1:4183) were stopped at the end of the session.
+- **ADR review:** no TFT ADR exists (the latest ADR is 0085, unrelated). Still pending main developer approval, with no ADR until then: the `VITE_TFT_PREVIEW` gate, the TFT contextual shell and navigation, the report data contract, and the shared catalog and feed contract.
+
+**Restart the interactive preview (PowerShell, from the worktree root):**
+
+1. In one Terminal tab: `& .\.cache\tft-dev\mock-api.cmd` and wait for "TFT mock CARE API on http://127.0.0.1:3000".
+2. In a second Terminal tab: `& .\.cache\tft-dev\web.cmd` and wait for "VITE … ready" on `http://127.0.0.1:4183/`.
+3. Open `http://127.0.0.1:4183/time-for-team` in the browser pane (`preview_start` with that `url`; never edit the main checkout's `.claude/launch.json`).
+4. Both wrappers put portable Node 22.23.4 on `PATH` from `C:\Users\ASUS\AppData\Local\Temp\claude\b1248bae3df0a420\ffa8b858-a279-49f3-b97b-56965a6f1f3b\scratchpad\node-v22.23.4-win-x64`. If that folder has been cleaned, point both `.cmd` files at another Node 22. `web.cmd` sets `VITE_TFT_PREVIEW=true` and calls the root `node_modules\.bin\vite.CMD --port 4183 --strictPort --host 127.0.0.1` (no pnpm or Corepack).
+5. The automated journey (`node node_modules/@playwright/test/cli.js test -c .cache/tft-preview/dev.config.ts`) reuses the running servers.
+6. Stop both tabs with Ctrl-C when done. `.cache/` is git-ignored and must never be committed.
+
+**Exact resume point:** the next milestone is **Aktivitas — activity feed and detail**. Do not start it without the user's go-ahead.
+
+- Build it on `TftReportService.listFeed()` and `TftFeedItem`.
+- Replace the Coming Soon handling of the `activities` and `activity` intents in `TftLayout`. Those intents come from the Aktivitas nav item, "Lihat Semua", the story card, and "Lihat Aktivitas" on the success page.
+- Preserve the accepted Home and reporting behaviour.
+
+**Still open:** backend integration and persistence, organizational mapping (units, Group, plants), reporting and feed permissions, shared catalog governance, desktop redesign, final assets, WebKit/iPhone and real-API verification, main developer approvals and the ADR, and then commit, push, PR to `staging` and merge, each separately approved.
+
+## Time for Team UX Audit V1: story, location, date/time, topics — 25 November 2026
+
+**Objective:** implement `TFT_UX_AUDIT_V1.md` (four targeted changes) as one local batch on the reporting slice below. Nothing is committed or approved by the main developer; the next steps of the reporting entry still apply.
+
+**Uncommitted changes (in addition to the entries below), all under `apps/web-voice/src/features/team/`:**
+
+- `report/tft-report-types.ts`: `TftCatalogEntry`, `TftCatalogRef` (`id: null` = pending new name), `TftTopicCatalog`, `TftFeedItem` with `origin`; `TftReportInput.location`/`topics[]` replace `topicCategory`; service adds `listTopics` and `listFeed`.
+- New `report/tft-catalog.ts` (normalize, exact/similar search, `withPending`, `rankQuickTopics`), `report/tft-datetime.ts` (DD/MM/YYYY and HH:mm parse/mask), `report/TftCatalogCombobox.tsx` (one combobox for locations and topics), `report/TftDateTimeFields.tsx`, `report/TftTopicField.tsx`.
+- `report/tft-report-validation.ts` (draft stores display strings plus captured `defaults`; new messages; `submittedFields`), `tft-report-options.ts` (`CATALOG_NAME_MAX`, `QUICK_TOPIC_COUNT`), `tft-report-service.ts` (catalogs resolved by normalized name only on accepted submit; feed with object-URL photo), `TftReportDetailsPage.tsx`, `TftReportPhotosPage.tsx`, `TftReportDraft.tsx`, `tft-report.css`.
+- `home/tft-story.ts` replaces `home/tft-sample-story.ts` (`pickStory`, `TFT_SAMPLE_FEED`); `TftHomePage.tsx` (`LatestStory`, clickable card); `tft-intents.ts` (`activity` intent; `stories` removed, Lihat Semua → `activities`); `tft-home.css`; `TftApp.tsx` seeds the preview mock with the sample feed.
+- Tests rewritten/extended: `tft-report-validation.test.ts`, `TftReportFlow.test.ts`, `TftHomePage.test.ts`. Shared `@care/ui` untouched (its `Combobox` cannot create entries, so a TFT-local one was built on its CSS classes).
+
+**Checks run:** TFT 54/54 and web-voice 220/220 (`vitest run`); `tsc -b` in web-voice clean; ESLint, Prettier, `git diff --check` clean; flag-OFF build main gzip 148,518 bytes, no TFT strings; `.cache/tft-preview/report-flow.spec.ts` (updated; `dev.config.ts` now reuses the running servers) at 390/360 px: overflow 0, axe 0 on all 10 steps after fixing the "Baru" tag contrast. Not run this time: full `pnpm test:unit` across packages, `test:validation`.
+
+**Mock-only / not verified:** one reporter and no access model (feed shows everything); catalogs and feed reset on reload; no plant data, so no plant priority; WebKit `showPicker` fallback; real API.
+
+**Decisions for the main developer:** shared catalog contract (server-side normalized unique key, who may add entries, moderation of near-duplicates), feed access rules, plant mapping source; ADR still pending.
+
+## Time for Team activity reporting: local vertical slice and dev preview — 25 November 2026
+
+**Objective:** build the connected TFT reporting journey (Home → activity selection or preselected activity → details → photos → submit → success → Lihat Aktivitas) with sample data and a simulated submission, plus a local dev preview with HMR. Nothing is committed and nothing is approved by the main developer. This entry supersedes the next steps of the TFT Home V2 entry below.
+
+**Direction from the user (25 November):** TFT Home V2 mobile is accepted in principle; final assets and minor visual polish are deferred; the desktop layout is not accepted and needs a separate redesign. The plan was approved with all recommended defaults; they are recorded in PRD §49.2.
+
+**References:** the PDF `Time for Team UIUX - CARE.pdf` is image-based. Its 15 embedded images were extracted with a standard-library Python script into the session scratchpad (not the repo); screens 2–7 and "Bagian 2/3 (Updated)" define this slice. The PDF's top tabs and "Lainnya" nav item are not used; TFT keeps the V2 bottom navigation.
+
+**Uncommitted changes (in addition to the TFT Home V2 files below):**
+
+- `apps/web-voice/src/App.tsx`: the flag-gated lazy import is now `features/team/TftApp` and the route is `time-for-team/*`. Nothing else in the CARE shell changed.
+- New `apps/web-voice/src/features/team/TftApp.tsx` (service and draft providers, `TftLayout`, nested routes) and `tft-routes.ts` (paths, `formActivity`, `backTarget`).
+- `features/team/home/`: `TftActivityCard.tsx` (card shared by Home and selection; cards now navigate instead of opening Coming Soon); `TftHomePage.tsx` is content only; `TftLayout.tsx` handles report intents by navigation, marks `+` current during reporting, sends the back arrow to the right parent, clears the draft whenever the route is not one of the two form steps, and asks "Batalkan laporan?" before leaving a dirty report; `tft-intents.ts` adds `from` to the report intent; `tft-home.css` keeps `+` solid while current; `TftHomePage.test.ts` covers the new navigation.
+- New `features/team/report/`: `tft-report-types.ts` (contract: `TftReportInput`, `TftReportReceipt`, `TftReportService`), `tft-report-options.ts` (locked categories, limits, sample units and locations marked "contoh"), `tft-report-validation.ts`, `tft-report-service.ts` (in-memory mock with `failNextSubmit`, React context), `TftReportDraft.tsx` (in-memory draft, photo object URLs), `TftReportChrome.tsx` (stepper, activity banner, focused page heading), `TftActivitySelectPage.tsx`, `TftReportDetailsPage.tsx`, `TftReportPhotosPage.tsx`, `TftReportSuccessPage.tsx`, `tft-report.css`, and tests `tft-report-validation.test.ts` and `TftReportFlow.test.ts`.
+- Reused without modification: `@care/ui` `Field`, `Input`, `Textarea`, `Checkbox`, `Dialog`, `Button`, `Alert`; web-voice `PhotoSourceSheet`/`usePhotoSource` and `compressPhoto`.
+- `.agent/PRD.md` §49.2, `implementationPhases.md` and this entry.
+
+**Design notes:**
+
+- React Router v7 runs navigations as transitions, so clearing the draft before navigating made step 2 redirect back to step 1. The draft is therefore cleared by `TftLayout` after the route changes, never by the pages.
+- The browser's own back button is not guarded (`BrowserRouter` has no blocker); TFT's back arrow, Beranda and `+` are.
+- The repository uses `exactOptionalPropertyTypes`, so optional `errorText` is passed through a small helper.
+
+**Checks run (Windows, portable Node 22.23.4 / pnpm 11.8.0):**
+
+- TFT tests 38/38 (`vitest run src/features/team`): validation, options, routes, Home, and the flow: Manager Lunch from its card to success with the submitted payload checked; Casual 5 Minute Talk category required and "Kategori lain"; refused types and the five-photo cap; failed submission keeps the report and retries; leave confirmation; success and step-2 redirects.
+- `pnpm test:unit`: 424 (web-voice 204, api 176, ui 26, frontend-core 16, web-admin 2). `pnpm typecheck` 6/6. ESLint and Prettier on `App.tsx`, `features/team` and `.agent`: pass. `git diff --check`: clean.
+- Flag-OFF build and `pwa:compat-check`: pass, main gzip 148,518 bytes (unchanged); 0 matches for `time-for-team`, "Pilih Kegiatan", "Kirim Laporan", `tft-v2`, `TftApp`; Coming Soon dialog text present. Flag-ON build: `TftApp-*.js` 26.6 KB and `.css` 14.0 KB lazy chunks.
+- Dev-preview journey (`.cache/tft-preview/dev.config.ts` + `report-flow.spec.ts`, real Vite dev server and mock API, no page mocks) at 390 and 360 px: select, details empty, details with errors (focus moves to the first invalid field), details filled, photos, success: overflow 0 and axe 0 on every step; "Lihat Aktivitas" lands on `/time-for-team` with the Aktivitas dialog.
+- TFT Home preview (`.cache/tft-preview/playwright.config.ts`, now limited to `home-v2.spec.ts`) re-run on the flag-ON build: overflow 0 and axe 0 at 390, 360 and 1440 px; remaining dialogs, isolation and the CARE entryway unchanged; cards and `+` open the flow.
+- Fixed during the preview: `+` lost its solid look while current; the photo-guidance list had no bullets; invalid selects had no danger border.
+- Not verified: WebKit/iPhone, real camera capture, the real CARE API.
+
+**Interactive dev preview (local only):**
+
+- `.cache/tft-dev/mock-server.ts` replays `e2e/helpers/mock-api.ts` over HTTP on 127.0.0.1:3000 (Member session, no database); `mock-api.cmd` runs it with tsx. `web.cmd` runs the root `node_modules/.bin/vite.CMD --port 4183 --strictPort` in `apps/web-voice` with `VITE_TFT_PREVIEW=true` (no pnpm, so the user's shell needs no Corepack download); Vite's existing proxy sends `/api/v1` to port 3000. Open `http://127.0.0.1:4183/time-for-team`.
+- Run both from the worktree in Terminal panel tabs (`& .\.cache\tft-dev\mock-api.cmd`, `& .\.cache\tft-dev\web.cmd`), then open the URL in the browser pane. The app's preview pane reads the main checkout's `.claude/launch.json`, which must not be changed for TFT, so no launch configuration is used. The wrappers point at portable Node in an earlier session scratchpad; repoint them if that folder is cleaned. Stop both tabs (Ctrl-C) when done.
+
+**Exact next steps (each needs explicit approval):**
+
+1. Review the slice in the dev preview; collect visual or copy changes.
+2. Main developer sign-off on the preview gate, contextual shell and navigation, and the reporting data contract; then the ADR (number after a fresh fetch).
+3. Backend design: report endpoint, photo storage, unit/Group and location sources, weekly obligation and duplicate rules, reporting permissions.
+4. Activities feed and detail (the "Lihat Aktivitas" hook), official assets, desktop redesign.
+5. Then, each separately: commit (not `.cache/`, `.claude/`), push, PR to `staging`, merge.
+
+## Time for Team Home V2: local implementation, verification, lint fixes, visual preview — 23–25 November 2026
+
+**Objective:** build TFT Home V2 (structure and interactions only) behind a preview-only gate, without changing what CARE users see. Nothing is committed, and nothing is approved by the main developer. On 25 November the approved lint, format and flag-OFF fixes were applied, the approved local visual preview ran, and the approved CSS sizing and contrast fixes were applied; all rerun checks pass. Remaining work waits on assets, sign-off and further approvals.
+
+**Source of truth:**
+
+- Locked visual: `TFT_Home_V2_2026-11-23.png` (outside the repo; on 25 November at `D:\data c23\download\Time for Team (TFT) - CARE\UIUX Designs Screenshots\`, 887×1774). It supersedes earlier Home mockups and the Home pages of `Time for Team UIUX - CARE.pdf`; the PDF stays a secondary reference for later flows. The PDF could not be rendered in this session.
+- Product scope, locked and provisional decisions: PRD §49.1.
+
+**Branch / worktree:**
+
+- `feat/tft-home-v2` in worktree `C:/Users/ASUS/Documents/GitHub/CARE-tft-home-v2`, from `origin/staging` 775d430 (after PR #137), created without upstream tracking. Not pushed.
+- The main checkout (`archive/time-for-team-pre-worktree-2026-11-11`, 59 unrelated uncommitted entries) and `../CARE-tft` (`feat/time-for-team`, merged in PR #135) were left unchanged; work only in the new worktree.
+
+**Decisions (user, 23 November):**
+
+- Mobile: TFT's own five-item bottom navigation (Beranda | Aktivitas | `+` | Monitoring | Leaderboard); CARE's bottom navigation is not used inside TFT and shared CARE navigation components stay unchanged.
+- Desktop: CARE sidebar plus a centred TFT column — provisional, pending team approval, not final.
+- Unbuilt destinations open one reusable Coming Soon dialog; no placeholder pages.
+- Feed is sample-only and marked "Contoh"; the bell's red dot is visual only.
+- Legacy `TimeForTeamPage` and its data stay unchanged; the CARE Home entryway stays Coming Soon.
+
+**Pending main developer approval (no ADR written):** the `VITE_TFT_PREVIEW` build gate, the TFT contextual shell in `WorkforceShell`, and the TFT-local navigation. Record them in an ADR only after approval.
+
+**Uncommitted changes:**
+
+- `apps/web-voice/src/App.tsx` (+34/−3): `TFT_PREVIEW = import.meta.env.VITE_TFT_PREVIEW === 'true'` and the lazy `TftHomePage` are declared above `App`, so the bundler folds the flag; the `time-for-team` route is rendered only under `TFT_PREVIEW && TftHomePage`; `resolveCurrent` returns `'tft'` for that path; on mobile the shell renders a bare `<Outlet />` for `'tft'` (same as `submitted`); on desktop the topbar is hidden and the sidebar highlights Home.
+- New `apps/web-voice/src/features/team/home/`:
+  - `TftHomePage.tsx`: hero placeholder with the live CARE pill, "Pilih Kegiatan", the three activity cards, "Cerita dari TMMIN" with "Lihat Semua", and the sample story card.
+  - `TftLayout.tsx`: TFT header (back to `/`, logo placeholder, title, bell with decorative dot), the TFT bottom navigation, the intent context and dialog state. Uses `<main>` on mobile and a `<div>` on desktop, where the CARE shell already provides `<main>`.
+  - `TftComingSoonDialog.tsx`: CARE `Dialog` reusing the approved calendar-and-hourglass art and `.tft-soon*` styles from `time-for-team.css` (markup duplicated so the legacy file stays untouched).
+  - `tft-intents.ts` (intent type, dialog copy, nav items), `tft-activities.ts`, `tft-sample-story.ts` (`isSample: true`), `tft-home.css` (scoped under `.tft-v2`; icon sizes are set here, overriding the lucide `size` props), `TftHomePage.test.ts` (jsdom, `createElement` without JSX, so the repository's `*.test.ts` ESLint override applies).
+- Placeholders: neutral frames for the hero, the TFT mark and the story photo, labelled "menunggu file resmi". No asset was generated, redrawn or cropped.
+
+**Checks run, 23 November (Windows, portable Node 22.23.4 / pnpm 11.8.0):**
+
+- `pnpm install --frozen-lockfile`: done; `pnpm-lock.yaml` unchanged.
+- `pnpm --filter @care/web-voice exec vitest run src/features/team/home`: 18/18 (jsdom only logs "scrollTo not implemented").
+- `pnpm test:unit`: 404 passed (web-voice 184, api 176, ui 26, frontend-core 16, web-admin 2).
+- `pnpm db:generate` then `pnpm typecheck`: 6/6 projects pass.
+- `git diff --check`: clean.
+- Flag OFF, `NODE_ENV=production vite build` (web-voice) and `pnpm pwa:compat-check`: pass, main gzip 148,544 bytes (budget 166,640). No "Pilih Kegiatan", "Cerita dari TMMIN", `tft-v2` or `TftHomePage` in `dist/`; the Coming Soon card and dialog text are present.
+- Flag ON, `VITE_TFT_PREVIEW=true` build to `.cache/tft-preview-dist`: route `time-for-team` registered; `TftHomePage-*.js` (9.2 KB) and `TftHomePage-*.css` (8.5 KB) are separate lazy chunks; main bundle about 120 bytes gzip larger than flag OFF.
+- `pnpm test:validation`: 6/9. Failures #4 (`spawnSync pnpm ENOENT`), #6 (build manifest paths use Windows backslashes) and #8 (CRLF `ci.yml`, "missing job quality") look Windows-only and touch no TFT file; not confirmed on Linux. Building the API and web-admin did not change #6. An earlier entry below (category corrections) already recorded #6 and #8 failing on clean staging code on Windows.
+- Failing on 23 November and fixed on 25 November: 4 ESLint `no-unsafe-return` errors (the test was `*.test.tsx`, outside the `*.test.ts` override), 2 Prettier wrapping differences, and about 100 bytes of unreachable route markup in the flag-OFF output.
+
+**Fixes and checks, 25 November (approved targeted fixes):**
+
+- `TftHomePage.test.tsx` renamed to `TftHomePage.test.ts`.
+- `prettier --write --end-of-line auto` on `App.tsx` and the test only; `App.tsx` keeps CRLF.
+- Flag-OFF fold: the route is conditioned on `TFT_PREVIEW && TftHomePage`, and the flag block moved above `App`. Conditioning alone was not enough: the bundler would not inline a `const` used above its declaration.
+- ESLint (`App.tsx`, `features/team/home`): 0 problems. Prettier on those files and the three `.agent` docs: pass. `git diff --check`: clean.
+- TFT tests 18/18; web-voice unit 184/184; `pnpm typecheck` 6/6.
+- Flag OFF build and `pwa:compat-check`: pass, main gzip 148,518 bytes (budget 166,640). `dist/` has 0 matches for `time-for-team`, "Pilih Kegiatan", "Cerita dari TMMIN", `tft-v2` and `TftHomePage`; the Coming Soon dialog text is present.
+- Flag ON build: route `time-for-team` registered; lazy `TftHomePage-*.js` (9.2 KB) and `.css` (8.5 KB); main bundle about 140 bytes gzip larger than flag OFF.
+- Not rerun (inputs unchanged): the other packages' unit tests and `test:validation`.
+
+**Visual preview and CSS fixes, 25 November (approved):**
+
+- Harness (temporary, git-ignored): `.cache/tft-preview/playwright.config.ts` and `home-v2.spec.ts`. Playwright's `webServer` serves the flag-ON build (`.cache/tft-preview-dist`) with `vite preview --port 4183 --strictPort --host 127.0.0.1` for the run only and stops it afterwards. Member session from `e2e/helpers/mock-api.ts`, service workers blocked, reduced motion. Run: `pnpm exec playwright test -c .cache/tft-preview/playwright.config.ts --output .cache/tft-preview/test-output`. `.cache/tft-preview/compare.mjs <V2 PNG> <capture> <out>` renders a side-by-side with Playwright Chromium (no server).
+- First run (3/3 passed): behaviour and isolation correct, but type and spacing were about 20–25% larger than V2: the Manager Lunch meta row and "Cerita dari TMMIN" wrapped, "Leaderboard" was truncated at 390 and 360 px, and axe flagged `color-contrast` on the two placeholder captions.
+- CSS fixes in `tft-home.css` only: type scaled down (headings 1.5→1.15rem, card titles 1.15→0.95rem, meta 0.92→0.75rem, header title 1.375→1.2rem, nav labels 0.86→0.7rem, story text smaller); icon sizes set in CSS (card 36 px, meta 14 px, nav 22 px, chevron 16 px, "Cerita" 26 px); tighter card padding and spacing; the `+` raised above the bar with a white ring; placeholder captions `#475569`. Two existing CSS bugs fixed: the Jum'at Bersih sparkle was never absolutely positioned (`.tft-v2-activity__icon > svg` outranked it), and the `.tft-v2 button { font: inherit }` reset overrode "Lihat Semua" (now `.tft-v2 .tft-v2-link`).
+- After the fixes: ESLint, Prettier and `git diff --check` pass; TFT tests 18/18; web-voice typecheck pass; flag-OFF build and `pwa:compat-check` pass (main gzip 148,518 bytes, 0 TFT matches in `dist/`); flag-ON build pass (`TftHomePage-*.css` 8.9 KB).
+- Final preview (3/3 passed):
+  - 390×844: overflow 0, axe 0; no CARE bottom nav or topbar, one `<main>`; nav order Beranda | Aktivitas | Laporkan kegiatan | Monitoring | Leaderboard with Beranda current; cards in the locked order; all 9 triggers open the matching Coming Soon dialog, Escape closes it and focus returns; tapping outside closes it; axe on the open dialog 0; Beranda opens no dialog; back lands on `/` with the CARE bottom nav, and the entryway card still opens the original Coming Soon dialog.
+  - 360×800: overflow 0, axe 0, no clipped nav labels, activity meta on one line. Each card's `scrollWidth` exceeds its width only because of the clipped corner swoosh; nothing is visibly cut.
+  - 1440×900 (provisional): overflow 0, axe 0; CARE sidebar with Home highlighted, no topbar; TFT column 600 px.
+- Captures in `.cache/tft-preview/shots/` (git-ignored): `tft-390-viewport.png`, `tft-390-full.png` (the fixed nav appears mid-page in full-page captures), `tft-390-dialog.png`, `tft-360-*.png`, `tft-1440-*.png`, `care-home-390-after-back.png`, `compare-v2-vs-390.png`, `results.json`.
+- Remaining gaps against V2: the story meta row ("Plant GA & S-HE Dept • 12 Nov 2024") still wraps under the category pill at 390; V2's cards and activity icons are slightly larger; the `+` rises a little higher than in V2; lucide `UsersRound` shows two people where V2 shows three; hero, TFT mark and story photo are still placeholders.
+
+**Not run / not verified:**
+
+- Not run: `pnpm verify:local` (selects browser, legacy, capture and fullstack jobs that start servers and Docker and rewrite tracked `e2e/captures/local/`), `openapi:check` (regenerates tracked contracts), `test:openai:smoke` (external service).
+- Not verified: WebKit/iPhone, tablet widths (768–1279 px use the mobile layout), real API or full-stack runs, and any visual review with the real assets.
+
+**Local state:** ignored artifacts only (`node_modules/`, `apps/*/dist/`, `.cache/` including the preview harness and captures, `tsconfig.tsbuildinfo`, `test-results/`). An accidental `git add -N` on `features/team/home/` on 23 November was reverted at once; nothing is staged. No server or process is running; ports 4173, 4174 and 4183 were free at the end of the session.
+
+**Exact next steps (each needs explicit approval):**
+
+1. Done 25 November: targeted fixes and the check rerun.
+2. Done 25 November: local visual preview, approved CSS sizing and contrast fixes, and the preview rerun (see above).
+3. Optional, needs approval: polish the remaining visual gaps (story meta row on one line at 390, card and icon proportions, `+` height), then rerun the preview harness.
+4. Obtain the hero artwork, the official TFT logo and the story photo; then wire them in and repeat the preview against the V2 PNG.
+5. Obtain main developer sign-off on the gate, contextual shell and TFT navigation, then write the ADR (number after a fresh fetch) and get team approval of the desktop layout.
+6. Then, each separately: commit, push, PR to `staging` (a merge deploys satucare.com; the flag stays off there), merge.
+
+**Do not:** mark TFT complete or approved, change the CARE entryway, delete the legacy prototype, or commit `.cache/` preview builds.
+
 ## Handover after a late Manager — 3 December 2026
 
 **Problem:** a structural Voice whose Manager missed the window moved to the Deputy/Division Heads, and the Manager then lost Handover. A wrongly routed Voice could not be sent to the right department by the Manager responsible for it.

@@ -68,6 +68,59 @@ import { VoiceDetailPage } from './features/voice/VoiceDetailPage';
 import { WorkItemsPage } from './features/work/WorkItemsPage';
 import { desktopQuery, useMediaQuery } from './lib/use-media-query';
 import { navigationForCapabilities } from './lib/navigation';
+import { useTftAccess } from './features/team/tft-access';
+
+// Time for Team loads on demand and opens only while CARE Admin has opened it
+// (GET /tft/access, enforced again by the API); otherwise the Home card stays
+// Coming Soon and /time-for-team shows that it is not available.
+const TftApp = lazy(() =>
+  import('./features/team/TftApp').then((module) => ({
+    default: module.TftApp,
+  })),
+);
+// While TFT is open the notification center gains a Time for Team tab; the
+// CARE notification page itself is unchanged and stays the first tab.
+const TftNotificationCenter = lazy(() =>
+  import('./features/team/notifications/TftNotificationCenter').then((module) => ({
+    default: module.TftNotificationCenter,
+  })),
+);
+
+function TftRoute() {
+  const access = useTftAccess();
+  const navigate = useNavigate();
+  if (!access) return <RouteLoader />;
+  if (!access.open)
+    return (
+      <div style={{ padding: '1.5rem' }}>
+        <EmptyState
+          title="Time for Team belum tersedia"
+          description="Fitur ini belum dibuka."
+          action={
+            <Button variant="secondary" onClick={() => void navigate('/', { replace: true })}>
+              Kembali ke Beranda
+            </Button>
+          }
+        />
+      </div>
+    );
+  return (
+    <Suspense fallback={<RouteLoader />}>
+      <TftApp />
+    </Suspense>
+  );
+}
+
+function NotificationsRoute() {
+  const access = useTftAccess();
+  if (!access) return <RouteLoader />;
+  if (!access.open) return <NotificationsPage />;
+  return (
+    <Suspense fallback={<RouteLoader />}>
+      <TftNotificationCenter care={<NotificationsPage />} />
+    </Suspense>
+  );
+}
 
 export function App() {
   const [onlineOnly] = useState(() => !getBrowserCapabilities().serviceWorkerSupported);
@@ -140,7 +193,7 @@ export function App() {
               </Suspense>
             }
           />
-          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="notifications" element={<NotificationsRoute />} />
           <Route path="account" element={<AccountPage />} />
           <Route path="account/away" element={<AwayPage />} />
           <Route
@@ -159,6 +212,7 @@ export function App() {
               </Suspense>
             }
           />
+          <Route path="time-for-team/*" element={<TftRoute />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
@@ -688,6 +742,7 @@ function resolveCurrent(pathname: string, isUnion: boolean): string {
   if (p.startsWith('/panduan/')) return 'guide-viewer';
   if (p.startsWith('/panduan')) return 'guide';
   if (p.startsWith('/account')) return 'account';
+  if (p.startsWith('/time-for-team')) return 'tft';
   return 'home';
 }
 
@@ -700,7 +755,9 @@ function WorkforceShell() {
   if (!session) return null;
   const caps = capabilityFor(session);
   const current = resolveCurrent(location.pathname, caps.isUnion);
-  if (current === 'submitted')
+  // Time for Team brings its own header and five-item navigation, so on
+  // mobile the CARE chrome steps aside, as it does for the submitted screen.
+  if (current === 'submitted' || (current === 'tft' && !isDesktop))
     return (
       <>
         <PushAutoEnable />
@@ -744,9 +801,14 @@ function WorkforceShell() {
   // own cobalt hero header (back control + CARE lockup + status) on every
   // breakpoint, so the shared topbar yields there entirely.
   // The guide viewer carries its own bar with Kembali, like the Voice detail.
+  // On desktop TFT keeps the CARE sidebar (marked as Home, where TFT is
+  // entered) and replaces the topbar with its own header (provisional).
   const showTopbar =
-    !(!isDesktop && current === 'home') && current !== 'voices' && current !== 'guide-viewer';
-  const navCurrent = current === 'guide-viewer' ? 'guide' : current;
+    !(!isDesktop && current === 'home') &&
+    current !== 'voices' &&
+    current !== 'guide-viewer' &&
+    current !== 'tft';
+  const navCurrent = current === 'guide-viewer' ? 'guide' : current === 'tft' ? 'home' : current;
 
   return (
     <AppShell

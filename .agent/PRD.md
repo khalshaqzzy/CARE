@@ -2848,6 +2848,274 @@ Tujuan: karyawan berbagi kegiatan kebersamaan tim (olahraga, makan bersama, brie
 
 **Belum diketahui:** aturan moderasi dan pelaporan konten, masa simpan foto, apakah TFT memicu notifikasi atau push, apakah CARE Admin perlu tampilan pemantauan TFT, logo resmi TFT, dan kapan Coming Soon diganti dengan fitur sebenarnya.
 
+### 49.1 TFT Home V2 — 23 November 2026
+
+Status: **dibangun secara lokal, belum di-commit, belum disetujui pengembang utama, belum dirilis; pengembangan ditunda.** Cabang `feat/tft-home-v2` (worktree `../CARE-tft-home-v2`, dari `origin/staging` 775d430). Pintu masuk dan dialog Coming Soon di Home CARE (§49 di atas) tidak berubah dan tetap menjadi perilaku bagi pengguna.
+
+**Rujukan visual.** `TFT_Home_V2_2026-11-23.png` (di luar repositori) adalah acuan utama TFT Home yang dikunci pengguna. Acuan ini menggantikan semua mockup Home sebelumnya dan gambaran Home di `Time for Team UIUX - CARE.pdf`. PDF tetap menjadi rujukan sekunder untuk alur pelaporan, dokumentasi, monitoring, dan leaderboard. Kunci visual dari sisi pengguna bukan persetujuan manajemen. Halaman prototipe feed di §49 bukan dasar TFT Home V2.
+
+**Kegiatan mingguan (konteks bisnis; belum dihitung di Home):**
+
+- Manager Lunch with Team — setiap Rabu — tingkat Department.
+- Casual 5 Minute Talk — setiap Kamis — tingkat Section.
+- Jum’at Bersih — setiap Jum’at — tingkat Group.
+
+Setiap unit yang berlaku memiliki satu kewajiban per kegiatan per minggu, berapa pun jumlah pemimpinnya. Completion Rate = kewajiban selesai / total kewajiban yang berlaku. Monitoring menelusuri Division → Department → Section → Group tanpa penghitungan ganda. Laporan wajib disertai foto dan dihitung selesai tanpa langkah persetujuan tambahan. Kewajiban, perhitungan, monitoring, dan izin belum dibangun.
+
+**Terkunci (keputusan pengguna):**
+
+- **Susunan Home:** header (kembali, logo TFT oranye, "Time for Team", lonceng); hero dengan pill CARE, latar fasilitas Toyota, gelombang biru, dan ilustrasi karyawan; "Pilih Kegiatan" dan "Sampaikan kegiatan tim kamu."; tiga kartu berurutan: Manager Lunch with Team (oranye; Setiap Rabu / Department), Casual 5 Minute Talk (biru; Setiap Kamis / Section), Jum’at Bersih (ungu; Setiap Jum’at / Group); lalu "Cerita dari TMMIN" dengan "Lihat Semua" dan satu kartu cerita berfoto (kategori, unit, tanggal, deskripsi).
+- **Ilustrasi hero:** perempuan berambut gelap tanpa penutup kepala di kiri dan perempuan berhijab putih di tengah. Susunan ini tidak boleh dibuat ulang atau ditafsirkan ulang.
+- **Navigasi bawah khusus TFT (ponsel),** kiri ke kanan: Beranda | Aktivitas | `+` | Monitoring | Leaderboard. `+` hanya ikon dengan nama aksesibel "Laporkan kegiatan". Tidak ada tab atas. Navigasi bawah CARE tidak dipakai di dalam TFT, dan komponen navigasi bersama CARE tidak diubah.
+- **Tujuan yang belum dibangun** (tiga kartu, `+`, Aktivitas, Monitoring, Leaderboard, Lihat Semua, lonceng) membuka satu dialog Coming Soon yang dapat dipakai ulang. Tidak ada halaman placeholder. Beranda tetap di TFT Home; tombol kembali menuju Home CARE (`/`).
+- **Lonceng:** titik merah V2 dipertahankan sebagai tampilan saja dan tidak mengklaim adanya notifikasi belum dibaca.
+- **Cerita:** hanya data contoh, ditandai "Contoh", tidak boleh tampil sebagai laporan karyawan nyata. Tidak ada suka, komentar, atau interaksi sosial.
+- **Prototipe lama** (`TimeForTeamPage` dan datanya) dipertahankan tanpa perubahan.
+- **Pintu masuk Home CARE** tetap Coming Soon.
+
+**Sementara (provisional), menunggu persetujuan tim:**
+
+- **Desktop (≥1280 px):** kolom TFT di tengah (maks. 600 px) di dalam shell CARE; sidebar CARE tetap tampil dan menyorot Home; topbar CARE disembunyikan; navigasi TFT menempel di bawah kolom. Di bawah 1280 px tampil tata letak ponsel. Navigasi desktop belum final.
+
+**Keputusan arsitektur yang menunggu persetujuan pengembang utama (belum ada ADR):**
+
+- **Gerbang build pratinjau `VITE_TFT_PREVIEW=true`.** Rute `/time-for-team` (dimuat lazy) hanya terdaftar di build pratinjau. Build staging dan produksi tidak mengatur flag ini, sehingga alamat tersebut tetap jatuh ke Home dan kode TFT Home tidak ikut di-bundle.
+- **Shell kontekstual TFT.** Di ponsel, `WorkforceShell` melewati chrome CARE untuk rute TFT (seperti layar Voice terkirim); di desktop hanya topbar yang disembunyikan.
+- **Intent terpusat.** Semua tujuan melewati satu tipe intent (`report` dengan atau tanpa kegiatan, `activities`, `monitoring`, `leaderboard`, `stories`, `notifications`). Saat alur dibangun, dialog diganti navigasi tanpa mengubah pemanggil: kartu kegiatan → alur laporan dengan kegiatan terpilih; `+` → pemilihan kegiatan; laporan selesai → layar sukses → feed Aktivitas.
+
+**Kebutuhan yang belum terpenuhi / belum diketahui:**
+
+- **Aset resmi:** ilustrasi hero asli (resolusi tinggi, tanpa pill CARE yang menyatu), logo TFT (SVG), dan foto cerita contoh. Sementara dipakai bingkai netral; aset tidak boleh digenerate, digambar ulang, atau dipotong dari PNG acuan tanpa persetujuan.
+- **Pemetaan Group:** `OrganizationUnit` CARE hanya sampai Department; Section dan line tersimpan sebagai teks pada keanggotaan. Pemetaan "Group" belum diverifikasi.
+- Izin rinci pelaporan dan monitoring, tampilan produksi "Cerita dari TMMIN" sebelum ada data nyata, notifikasi TFT, dan detail PDF (belum dapat dirender pada sesi audit).
+
+### 49.2 Pelaporan Kegiatan TFT (vertical slice) — 25 November 2026
+
+Status: **dibangun secara lokal dengan data contoh dan pengiriman simulasi; belum di-commit, belum disetujui pengembang utama, belum dirilis.** Cabang `feat/tft-home-v2`, di belakang gerbang build pratinjau `VITE_TFT_PREVIEW` yang sama dengan TFT Home (§49.1). Pintu masuk Home CARE tetap Coming Soon. TFT Home V2 versi ponsel diterima secara prinsip; aset final dan polesan visual kecil ditunda; tata letak desktop belum diterima dan akan didesain ulang terpisah.
+
+**Rujukan:** layar 2–7 dan "Bagian 2/3 (Updated)" di `Time for Team UIUX - CARE.pdf` (gambar diekstrak pada 25 November). Navigasi bawah mengikuti TFT Home V2 (Beranda | Aktivitas | `+` | Monitoring | Leaderboard), bukan tab atas atau "Lainnya" di PDF.
+
+**Alur:** TFT Home → (kartu kegiatan, kegiatan terpilih) atau `+` → Pilih Kegiatan → Langkah 1 "Jenis Kegiatan" → Langkah 2 "Dokumentasi" → Kirim Laporan → "Laporan berhasil dikirim!" → Lihat Aktivitas.
+
+- **Pilih Kegiatan** (`/time-for-team/lapor`): tiga kartu V2 dan catatan "Pilih kegiatan sesuai dengan jadwal yang telah ditentukan."
+- **Langkah 1** (`/time-for-team/lapor/:kegiatan`): Unit pelaksanaan*, Tanggal*, Waktu* (mulai dan selesai), Lokasi*, Kategori topik* (hanya Casual 5 Minute Talk dan Jum’at Bersih), Ringkasan kegiatan (opsional, maks. 300 karakter), dan kotak centang "Tampilkan ringkasan kegiatan di feed Aktivitas".
+- **Kategori terkunci (pilih satu):** Casual 5 Minute Talk — Apresiasi, Kebersamaan, Kolaborasi, Keselamatan, Kesehatan, Refleksi, Inspirasi, Motivasi. Jum’at Bersih — Kebersihan, 5R, Pemilahan, Perawatan, Keselamatan, Sampah, Standardisasi, Perbaikan. Manager Lunch with Team tanpa kategori.
+- **Langkah 2** (`…/dokumentasi`): 1–5 foto wajib, JPG/PNG/WebP maks. 10 MB per foto (sama dengan lampiran Voice), kamera atau galeri lewat pemilih foto CARE, dikompresi sebelum dikirim. Langkah 2 tanpa langkah 1 yang lengkap (mis. setelah muat ulang) kembali ke langkah 1.
+- **Berhasil** (`/time-for-team/lapor/berhasil`): hanya tampil setelah pengiriman; laporan yang valid langsung berstatus selesai (`COMPLETED`) tanpa persetujuan.
+
+**Keputusan pengguna (25 November, default yang disetujui):**
+
+- Unit pelaksanaan dan lokasi memakai daftar contoh yang ditandai "contoh"; tidak ada pencarian organisasi nyata.
+- "Kategori lain" membuka isian teks bebas (maks. 50 karakter).
+- Tanggal bawaan hari ini, tidak boleh di masa depan, semua hari diperbolehkan (tidak dibatasi pada hari jadwal).
+- Laporan kedua untuk unit, kegiatan, dan minggu yang sama diperbolehkan tanpa peringatan; penghitungan sekali per minggu menjadi urusan backend dan monitoring.
+- Kotak centang ringkasan di feed bawaan tidak dicentang (opt-in).
+- "Lihat Aktivitas" kembali ke TFT Home dan membuka dialog Coming Soon Aktivitas, sampai feed Aktivitas dibangun.
+- Ilustrasi sukses berupa bingkai netral dengan ikon centang; teks dipersingkat menjadi "Terima kasih telah berpartisipasi dalam Time for Team."
+- Selama alur, `+` ditandai aktif; Beranda kembali ke TFT Home.
+- Meninggalkan laporan yang sudah diisi lewat kontrol TFT meminta konfirmasi "Batalkan laporan?". Tombol kembali browser tidak dijaga karena aplikasi memakai `BrowserRouter`.
+
+**Kontrak data (usulan, implementasi mock):** `TftReportInput` = kegiatan, unit (id, nama, tingkat), tanggal `YYYY-MM-DD`, waktu mulai/selesai `HH:mm`, lokasi (id, nama), kategori (null untuk Manager Lunch), ringkasan, `showSummaryInFeed`, dan 1–5 foto. `TftReportReceipt` = id, `COMPLETED`, waktu kirim, kegiatan. `TftReportService` (`listUnits`, `listLocations`, `submit`) disediakan lewat konteks React; pratinjau memakai mock di memori tanpa panggilan API CARE, dan klien API nyata dapat menggantikannya tanpa mengubah layar.
+
+**Belum diketahui / menunggu:** sumber unit pelaksanaan per tingkat (termasuk pemetaan Group), daftar lokasi resmi, aturan hari jadwal dan duplikat mingguan di backend, endpoint dan penyimpanan foto, izin siapa yang boleh melapor untuk unit mana, feed Aktivitas, ilustrasi sukses resmi, dan tata letak desktop.
+
+_Catatan 25 November (UX Audit V1, §49.3): kategori pilih-satu dengan "Kategori lain", pilihan lokasi tetap, dan `topicCategory` di kontrak data digantikan oleh §49.3._
+
+### 49.3 UX Audit V1 — cerita dinamis, lokasi, tanggal & waktu, kategori topik — 25 November 2026
+
+Status: **dibangun secara lokal di atas §49.2 dengan data contoh dan pengiriman simulasi; belum di-commit, belum disetujui pengembang utama, belum dirilis.** Rujukan: `TFT_UX_AUDIT_V1.md`.
+
+- **Cerita dari TMMIN:** desain kartu tetap; isinya kini laporan terbaru yang dikirim hari ini (tanggal lokal), jika tidak ada maka laporan terbaru sebelumnya dengan tanggal kegiatan aslinya, dan jika belum ada sama sekali tampil "Belum ada kegiatan yang dilaporkan." Sumbernya feed yang sama dengan Aktivitas (`listFeed`), sehingga laporan simulasi yang berhasil langsung tampil. Ringkasan hanya tampil bila pelapor mencentang opsi feed; jika tidak, kartu menampilkan lokasi dan jam. Penanda asal: "Contoh" (konten desain), "Simulasi" (laporan pratinjau), tanpa penanda untuk data nyata. "Lihat Semua" → Aktivitas; kartu → detail aktivitas. Keduanya masih dialog Coming Soon (kontrak navigasi `activities` dan `activity` siap).
+- **Lokasi (ketiga kegiatan):** satu combobox yang bisa dicari dan ditambah, pilih satu, bergaya kolom penerima email. Ketik untuk menyaring, nama mirip (kata sama atau salah ketik kecil) tampil lebih dulu dengan petunjuk, lalu "Tambahkan [nama]". Enter memilih atau menambah dan tidak pernah mengirim formulir. Nama dinormalisasi (spasi, huruf besar-kecil); kecocokan persis memakai entri yang ada. Lokasi baru berlabel "Baru" dan tertunda di laporan; masuk katalog bersama hanya setelah laporan berhasil. Laporan gagal atau dibatalkan tidak menambah apa pun. Prioritas plant **tidak** diterapkan karena data CARE belum memetakan lokasi ke plant.
+- **Tanggal & waktu (ketiga kegiatan):** saat laporan dibuka, Tanggal = tanggal perangkat hari ini dan Waktu Selesai = jam perangkat saat itu; Waktu Mulai kosong. Nilai diambil sekali dan tidak ditimpa saat berpindah langkah. Tampilan selalu DD/MM/YYYY dan 24 jam HH:mm (diketik dengan pemisah otomatis). Tombol kalender membuka pemilih tanggal browser; tombol jam membuka daftar Jam 00–23 dan Menit 00–59. Ikon dekoratif dihapus; yang tersisa adalah tombol pemilih. Validasi: tanggal dan jam harus valid, tidak di masa depan, dan selesai setelah mulai pada hari yang sama (tidak ada aturan lewat tengah malam).
+- **Kategori topik (Casual 5 Minute Talk dan Jum’at Bersih):** lima gelembung cepat (tombol toggle) plus "+ Kategori Lainnya". Gelembung diurutkan menurut seberapa sering pengguna memakai topik itu di laporan berhasil untuk kegiatan yang sama, lalu diisi kategori default yang disetujui (§49.2) tanpa duplikat. "Kategori Lainnya" membuka pencarian multi-pilih memakai combobox yang sama: pilih topik yang ada atau buat baru (langsung terpilih). Semua pilihan di luar lima gelembung tampil sebagai chip yang bisa dihapus. Minimal 1 topik, tanpa batas atas. Katalog terpisah per kegiatan, normalisasi dan aturan tertunda sama dengan lokasi. Manager Lunch tetap tanpa kategori. Nama baru maks. 50 karakter.
+
+**Kontrak data (usulan, implementasi mock):** `TftReportInput.location` dan `topics[]` berupa `TftCatalogRef { id | null, name }`; `id: null` adalah nama baru yang diselesaikan server menurut nama ternormalisasi (kunci unik per katalog) agar tidak ada duplikat. `TftReportService` bertambah `listTopics(kegiatan)` (entri + hitungan pemakaian pengguna) dan `listFeed()` (laporan yang boleh dilihat pengguna, terbaru dulu). `TftFeedItem` membawa `origin: sample | simulated | live`. Mock: satu pelapor, belum ada model akses (semua item terlihat), katalog hilang saat muat ulang.
+
+**Belum diketahui / menunggu:** model akses feed, pemetaan lokasi ke plant, siapa yang boleh menambah entri katalog dan apakah perlu moderasi, aturan penggabungan nama mirip di server, persetujuan pengembang utama dan ADR untuk kontrak katalog bersama.
+
+### 49.4 Checkpoint: prototipe fungsional diterima Product Owner — 25 November 2026
+
+Product Owner menerima **prototipe fungsional lokal** ini sebagai milestone pengembangan: TFT Home V2 versi ponsel (§49.1), alur Pelaporan Kegiatan dan Dokumentasi (§49.2), serta Cerita dari TMMIN yang dinamis, lokasi yang bisa dicari dan ditambah, default tanggal dan waktu, dan kategori topik multi-pilih yang bisa dicari dan ditambah (§49.3).
+
+Penerimaan ini **bukan** persetujuan visual final, bukan persetujuan pengembang utama, bukan persetujuan integrasi backend, dan bukan izin rilis. Kode belum di-commit dan tetap di belakang `VITE_TFT_PREVIEW`.
+
+**Keputusan bisnis dan arsitektur yang masih terbuka:**
+
+- Persetujuan pengembang utama untuk gerbang pratinjau, shell TFT kontekstual, navigasi TFT, kontrak data laporan, dan kontrak katalog bersama, lalu ADR-nya.
+- Endpoint laporan, penyimpanan foto, dan persistensi data.
+- Sumber unit per tingkat (termasuk pemetaan Group), pemetaan lokasi ke plant.
+- Izin siapa yang boleh melapor untuk unit mana dan siapa yang boleh melihat laporan mana di feed.
+- Tata kelola katalog lokasi dan topik (siapa yang boleh menambah, moderasi nama mirip).
+- Aturan hari jadwal dan duplikat mingguan.
+- Desain ulang desktop dan aset final.
+
+**Milestone berikutnya:** Aktivitas — feed dan detail kegiatan, yang menghubungkan laporan terkirim, feed Aktivitas, detail kegiatan, Cerita dari TMMIN, dan tombol "Lihat Aktivitas" di layar sukses.
+
+### 49.5 Aktivitas — feed, detail, dan galeri dokumentasi — 26 November 2026
+
+Status: **dibangun secara lokal dengan data contoh dan laporan simulasi; belum di-commit, belum disetujui pengembang utama, belum dirilis.** Rujukan: alur "Lihat Dokumentasi Lengkap" (Agenda #3) di `Time for Team UIUX - CARE.pdf`: 3-1 Tab Aktivitas dan 3-2 Detail Aktivitas (LOCKED), 3-3 Galeri Dokumentasi, 3-4 Fullscreen Photo Viewer. Tab atas dan "Lainnya" di PDF tidak dipakai; navigasi bawah TFT V2 tetap.
+
+- **Feed** (`/time-for-team/aktivitas`): bulan berjalan sebagai bawaan, pemilih bulan (12 bulan terakhir), dan Filter jenis aktivitas (minimal 1; Reset). Bulan dan filter tersimpan di URL (`?bulan=YYYY-MM&kegiatan=…`) dan tetap saat kembali dari detail. Kartu terbaru di atas: ikon, nama kegiatan, unit, tanggal · jam · lokasi, ringkasan (hanya bila pelapor mengizinkan), dan hingga 3 foto (+N). Seluruh kartu membuka detail. Keadaan kosong: "Belum ada aktivitas di [bulan]." dan "Tidak ada aktivitas yang sesuai filter." dengan Reset filter.
+- **Detail** (`…/aktivitas/:id`, judul header "Detail Aktivitas"): tanggal panjang, jam dengan durasi, lokasi, unit, kategori topik (chip, bila ada), Deskripsi (hanya bila pelapor mengizinkan ringkasan; sama dengan feed), Foto Dokumentasi (jumlah, 3 thumbnail yang membuka penampil), "Lihat Dokumentasi Lengkap", dan "Dibuat oleh" (nama, unit, waktu kirim). Id yang tidak dikenal (mis. laporan simulasi setelah muat ulang) menampilkan "Aktivitas tidak ditemukan".
+- **Galeri** (`…/aktivitas/:id/dokumentasi`, judul "Dokumentasi"): semua 1–5 foto; ketuk membuka penampil foto CARE bersama (`Lightbox` dari `@care/ui`, tanpa perubahan): geser, panah, keyboard. Zoom, unduh, bagikan, dan ZIP belum ada.
+- **Navigasi tersambung:** item Aktivitas dan "Lihat Semua" → feed; kartu Cerita dari TMMIN → detail (kembali ke Beranda); "Lihat Aktivitas" di layar sukses → feed menggantikan layar sukses, membuka bulan tanggal laporan itu, dan menandai kartunya "Baru saja dikirim". Monitoring, Leaderboard, dan Notifikasi tetap Coming Soon.
+
+**Keputusan pengguna (26 November, default yang disetujui):** unduh/bagikan (3-5, 3-6) ditunda sampai backend; menu "…" tidak ditampilkan (isinya belum ditentukan); Deskripsi di detail mengikuti pilihan ringkasan di feed; "Dibuat oleh" menampilkan nama dan unit dari sesi CARE (pratinjau); filter hanya bulan dan jenis aktivitas (filter organisasi menunggu data); contoh "Contoh" bertanggal bulan berjalan.
+
+**Data contoh:** tiga laporan "Contoh" (satu per kegiatan) bertanggal dalam bulan berjalan, pelapor "Pelapor contoh", foto berupa bingkai berlabel "Foto contoh". Gambar di folder "Dummy Stock Pictures" **tidak dipakai**: salah satunya bertanda air iStock (stok berlisensi yang belum dibeli), jadi semuanya menunggu foto contoh yang sah. Cerita dari TMMIN kini menampilkan contoh Manager Lunch bulan berjalan (sebelumnya bertanggal 12 Nov 2024).
+
+**Kontrak data (usulan, implementasi mock):** `TftFeedItem` kini membawa `photos[]` (semua foto, urutan unggah) dan `reporter { name, unitName }`; `listFeed({ month?, activities? })` menyaring menurut bulan tanggal kegiatan dan jenis; `getFeedItem(id)` mengembalikan null bila tidak ada atau tidak boleh dilihat. Mock: semua laporan terlihat oleh semua orang.
+
+**Penerimaan (26 November):** Product Owner menerima Aktivitas secara fungsional setelah uji penerimaan pengguna; ini bukan produk final. Perbaikan dan kebutuhan tambahan yang muncul dari uji tersebut ditunda ke audit menyeluruh modul TFT (Home, Pelaporan, Aktivitas, Monitoring, Leaderboard) setelah semua fitur inti selesai.
+
+**Belum diketahui / menunggu:** siapa yang boleh melihat laporan dan nama pelapor, isi menu "…" (ubah, hapus, laporkan), unduh/ZIP/tautan berbagi, zoom foto, filter organisasi (Divisi, Departemen, Section), paginasi feed, foto contoh yang sah, dan persetujuan pengembang utama serta ADR untuk kontrak feed.
+
+### 49.6 Monitoring — completion rate, drill-down, tren — 26 November 2026
+
+Status: **dibangun secara lokal dengan organisasi dan partisipasi contoh ("Data contoh"); belum di-commit, belum disetujui pengembang utama, belum dirilis.** Rujukan: "Alur Monitoring (Agenda #4 — Final Proposal)" di `Time for Team UIUX - CARE.pdf` (4-1 Monitoring TMMIN dan 4-2 Detail Divisi LOCKED; 4-3 Tren, 4-4/4-5 Filter, 4-6 Drill-down). Tab atas, "Lainnya", dan tombol Leaderboard di dalam Monitoring tidak dipakai; Leaderboard punya tab sendiri di navigasi bawah.
+
+- **Monitoring** (`/time-for-team/monitoring`): pemilih periode (bulan, 12 bulan terakhir, atau "Sepanjang [tahun]"), Filter, label "Data contoh", Completion Rate (cincin) dengan perubahan dari bulan lalu (panah dan teks, bukan warna saja; diketuk membuka tren), tiga ubin per kegiatan (persentase dan selesai/berlaku, "Belum jatuh tempo", atau "Tidak ada jadwal"), dan "Performa per Divisi" (5 teratas, "Lihat Semua …" bila lebih).
+- **Drill-down** (`…/monitoring/:unit`): tampilan yang sama untuk Divisi → Departemen → Section; halaman Section menampilkan Group-nya (Jum’at Bersih) tanpa halaman lanjutan. Tombol kembali naik satu tingkat dengan periode dan filter yang sama.
+- **Tren** (`…/monitoring/tren`, judul header "Tren Completion Rate"): grafik garis Januari sampai bulan berjalan (tahun berjalan atau tahun lalu), nilai terlihat saat disorot, dan tabel "Rincian per Bulan" (per kegiatan dan Total, terbaru di atas) sebagai tampilan aksesibel.
+- **Filter** (4-4): Periode (Bulan ini, Tahun ini, Pilih bulan dan tahun), Organisasi (Divisi → Departemen → Section, bertingkat), Jenis Aktivitas (minimal 1); Terapkan dan Reset. Periode dan jenis disimpan di URL (`?periode=YYYY-MM|YYYY&kegiatan=…`), unit di path.
+
+**Aturan perhitungan (diselaraskan Product Owner 26 November; berlaku sama untuk Monitoring dan Leaderboard, satu fungsi `completion`):**
+
+- Setiap unit pada tingkat kegiatannya (Departemen → Manager Lunch, Section → Casual 5 Minute Talk, Group → Jum’at Bersih) punya satu kewajiban per minggu terjadwal.
+- Satu penyelesaian per unit, per kegiatan, per minggu, berapa pun jumlah laporannya. **Sementara (menunggu konfirmasi bisnis):** laporan di hari apa pun pada minggu Senin–Minggu yang sama menyelesaikan kewajiban itu, termasuk sebelum hari jadwalnya.
+- Status kewajiban: **selesai**; **terlambat** (hari jadwal sudah lewat tanpa laporan; masih bisa diselesaikan dalam minggu yang sama); **jatuh tempo hari ini**; **belum jatuh tempo**. Kewajiban yang berlaku = selesai + terlambat. Kewajiban hari ini dan mendatang yang belum selesai tidak menurunkan rate.
+- Completion Rate = total selesai ÷ total kewajiban yang berlaku, juga untuk rate keseluruhan lintas kegiatan (menggantikan rata-rata sederhana per kegiatan dari versi pertama).
+- Libur dan pengecualian belum dimodelkan.
+- Semua pengguna melihat seluruh TMMIN di pratinjau; hak pemantauan menurut peran dan cakupan (lihat §49) tetap terbuka.
+
+**Penerimaan (26 November):** Product Owner menerima Monitoring secara fungsional dengan penyelarasan aturan di atas. Data contoh diterima untuk pengembangan; nantinya harus diganti dengan data CARE nyata sehingga Home, Pelaporan, Aktivitas, Monitoring, dan Leaderboard memakai satu sumber kebenaran. Drill-down organisasi dan riwayat aktivitas tetap menjadi kebutuhan terbuka; perbaikan kecil ditunda ke audit menyeluruh TFT.
+
+**Data contoh:** pohon organisasi contoh (5 divisi dengan nama dari mockup, masing-masing 2 departemen, 2 section, 2 group) yang memuat unit contoh formulir laporan; partisipasi contoh tetap per unit dan minggu; laporan simulasi di pratinjau ikut dihitung untuk unitnya.
+
+**Kontrak data (usulan, implementasi mock):** `getOrganization()`, `getMonitoring({ period, unitId?, activities? })` → cakupan, rate, rate bulan lalu, per kegiatan dan total (selesai, terlambat, jatuh tempo hari ini, belum jatuh tempo, berlaku, rate), dan unit anak terurut; `getTrend({ year, unitId?, activities? })` → rate per bulan per kegiatan. Perhitungan nyata dilakukan backend.
+
+**Belum diketahui / menunggu:** rumus dan target resmi, libur/pengecualian, perlakuan laporan di luar hari jadwal, pemetaan organisasi nyata (termasuk Group), hak melihat Monitoring per peran, ekspor, tampilan desktop, serta persetujuan pengembang utama dan ADR.
+
+### 49.7 Leaderboard — 26–27 November 2026
+
+Status: **dibangun secara lokal dengan organisasi dan partisipasi contoh ("Data contoh"); belum di-commit, belum disetujui pengembang utama, belum dirilis.** Rujukan: layar 10 "Leaderboard Departemen" di "Bagian 3/3" `Time for Team UIUX - CARE.pdf`. Opsi entry point di Monitoring (Agenda #6) tidak dipakai karena Leaderboard punya tab sendiri di navigasi bawah. Dengan ini semua fitur inti TFT (Home, Pelaporan, Aktivitas, Monitoring, Leaderboard) ada; hanya Notifikasi yang masih Coming Soon.
+
+- **Halaman** (`/time-for-team/leaderboard`): tab tingkat Divisi | Departemen | Section | Group (bawaan Departemen; panah kiri/kanan, Home, End), pemilih periode yang sama dengan Monitoring, Filter (lembar Filter Monitoring: periode, "peringkat di dalam" Divisi/Departemen/Section, jenis aktivitas), label "Data contoh", dan cakupan ("Seluruh TMMIN" atau "Di bawah …"). Semua tersimpan di URL (`?tingkat=&periode=&kegiatan=&dalam=`).
+- **Podium** tiga teratas (urutan baca 1, 2, 3; tampil 2 | 1 | 3) dengan mahkota, nomor peringkat, nama, rate, dan selesai/berlaku. Peringkat 4–10 dalam daftar dengan batang, lalu "Lihat Semua [tingkat] (n)". Setiap unit membuka halaman Monitoring-nya dengan periode dan filter yang sama.
+- **Peringkat:** rate penyelesaian unit atas seluruh subtree-nya, dari fungsi `completion` yang sama dengan Monitoring (angka selalu cocok). Seri: lebih banyak kewajiban selesai lebih dulu, lalu nama; rate dan jumlah selesai yang sama berbagi nomor peringkat. Unit tanpa kewajiban yang berlaku tidak diperingkat dan dihitung dalam catatan di bawah daftar. Bila unit "di dalam" berada pada atau di bawah tingkat tab, halaman menjelaskannya.
+- **Keputusan (default yang disetujui 26 November):** semua pengguna melihat seluruh TMMIN; unit pengguna sendiri belum disorot (identitas belum dipetakan ke unit); tidak ada poin, lencana, atau hadiah; tidak ada tombol Leaderboard di Monitoring; desktop ditunda.
+
+**Kontrak data (usulan, implementasi mock):** `getLeaderboard({ period, level, parentId?, activities? })` → tingkat, induk, entri (unit, peringkat, rate, selesai, berlaku), dan jumlah unit yang belum diperingkat. Backend nyata harus memakai aturan perhitungan yang sama dengan Monitoring.
+
+**Belum diketahui / menunggu:** hak melihat per peran, penyorotan unit sendiri, apakah peringkat memakai bobot atau ambang minimum kewajiban, aturan seri resmi, insentif, tampilan desktop, serta persetujuan pengembang utama dan ADR.
+
+### 49.8 Aset resmi dan penyempurnaan Monitoring — 27 November 2026
+
+- **Aset resmi** dari Product Owner dipakai apa adanya (byte identik, tanpa diubah atau diwarnai ulang), disimpan di `apps/web-voice/src/features/team/assets/`: `TFT_Hero_Banner.png` (832×270, banner Beranda; artwork sudah memuat label "CARE", jadi pil teks "CARE" di atas banner dihapus), `TFT_Logo.png` (62×50, di header TFT menggantikan bingkai sementara), dan `TFT_Report_Completion.png` (1536×1024, ilustrasi "Laporan berhasil dikirim!" menggantikan bingkai dan ikon centang). Ketiganya dekoratif (`alt=""`); judul halaman tetap menjadi teks.
+- **Monitoring:** ringkasan empat status kewajiban di bawah ubin dihapus atas permintaan Product Owner. Aturan perhitungan (§49.6) tidak berubah: status tetap dihitung dan kewajiban hari ini serta mendatang tetap tidak menurunkan rate. Ubin Jum’at Bersih kini sejajar dengan dua ubin lain (ikon kilau ditempatkan di sudut ikon, tidak lagi menambah tinggi).
+- **Catatan rilis:** pada build dengan TFT aktif, banner (318 KB) dan ilustrasi sukses (1,57 MB) ikut di-precache oleh PWA. Perlu keputusan sebelum rilis (mis. versi web yang lebih ringan dari pemilik aset, atau dikecualikan dari precache); build tanpa TFT tidak terpengaruh.
+
+### 49.9 Revisi pasca-demo stakeholder: lokasi standar, shift, otorisasi pelaporan — 27–30 November 2026
+
+Status: **dibangun secara lokal; data lokasi resmi dan sebagian aturan bisnis masih menunggu; belum di-commit, belum disetujui pengembang utama, belum dirilis.** Dasar: `TFT_POST_S_REQUIREMENTS_IMPLEMENTATION_V1_2026-11-27.md` (hasil demo dan review stakeholder 27 November). Bagian ini menggantikan isian waktu (§49.3) dan lokasi yang bisa dicari dan ditambah (§49.3) untuk ketiga kegiatan; kategori topik tidak berubah.
+
+- **Manager Lunch with Team:** waktu mulai/selesai dihapus. Lokasi = dua dropdown bertingkat: **Area** (Karawang 1 & 2, Karawang 3, Sunter 1, Sunter 2) lalu **Kantin** dari area itu. Kantin nonaktif sampai area dipilih, dan dikosongkan setiap area berganti. Tidak ada lokasi teks bebas. Hanya Manager yang boleh melapor (Section Head tidak).
+- **Casual 5 Minute Talk:** waktu diganti **Shift** wajib (Shift Siang / Shift Malam). Shift disarankan dari jam perangkat saat laporan dibuka dan bisa diubah; pilihan manual dipertahankan sepanjang alur (keterangan "Dipilih otomatis…" atau "Dipilih manual."). Lokasi = Area lalu **Lokasi** standar. Kategori topik, ringkasan, dan dokumentasi tetap.
+- **Jum’at Bersih:** shift dan Area/Lokasi seperti Casual 5 Minute Talk. Untuk unit di bawah **PAD**, Lokasi dibatasi ke **PAD Office** dan **Common Area** (di area mana pun). Mengganti unit ke divisi lain mengosongkan lokasi. Hanya Manager yang boleh melapor.
+- **Otorisasi pelaporan:** izin per kegiatan diambil dari layanan dan diperiksa di semua jalan masuk: kartu kegiatan di Beranda, `+` (halaman Pilih Kegiatan), rute langsung `/lapor/…` dan `/lapor/…/dokumentasi`, serta sekali lagi saat kirim (layanan menolak dengan galat terlarang). Pengguna tanpa izin melihat dialog **"Akses terbatas"** bergaya Coming Soon: badge "Khusus Manager", penjelasan singkat, tombol "Mengerti"; draf tidak dibuka. Kartu tetap terlihat.
+- **Otorisasi pratinjau = peran simulasi**, ditandai di dialog ("Pratinjau: peran simulasi …"): `?simulasi-peran=manager|section-head|member` (bawaan Manager, diingat selama tab terbuka). CARE punya kapabilitas `MANAGER` (Admin menyebutnya "Department Head") dan `SECTION_HEAD`, tetapi pemetaan "Manager" untuk TFT belum dikonfirmasi, jadi tidak dipakai dan arsitektur otorisasi CARE tidak diubah.
+- **Katalog lokasi terpusat** (`report/tft-locations.ts`, `getLocationCatalog()`): area resmi, daftar per jenis (Kantin / Lokasi) per area, dan daftar khusus PAD. Setiap daftar bertanda **resmi** atau **pengembangan**; formulir menampilkan "Daftar … sementara (menunggu data resmi)" untuk data pengembangan dan "Data … untuk [area] belum tersedia." bila kosong. Data pengembangan bernama "Kantin sementara n" / "Lokasi sementara n" (bukan nama resmi). Sunter 2 sengaja tanpa data untuk memperlihatkan keadaan kosong. Mengganti data cukup di katalog; formulir tidak perlu diubah.
+- **Konsistensi lintas fitur:** waktu dan durasi dihapus dari kartu Aktivitas, detail, galeri, dan Cerita dari TMMIN; diganti tanggal · shift · "Tempat, Area". Laporan contoh lama tidak punya shift/area dan tidak dikarang (hanya tanggal dan nama tempat lamanya). Rumus Completion Rate, kewajiban mingguan, peringkat, dan navigasi tidak berubah; laporan simulasi tetap dihitung untuk unitnya.
+
+**Kontrak data (usulan, implementasi mock):** `TftReportInput` = kegiatan, unit (dengan `divisionId`), tanggal, `shift` (`siang`/`malam` atau null), `location { areaId, areaName, placeId, placeName }`, topik, ringkasan, opsi feed, foto; tanpa `startTime`/`endTime`. `TftFeedItem` membawa `shift`, `areaName`, `locationName`. `getReportingPermissions()` mengembalikan izin per kegiatan; `submit` harus menolak kegiatan tanpa izin dan tempat di luar katalog.
+
+**Menunggu data / keputusan bisnis:**
+
+- Daftar resmi 10 kantin Karawang 1 & 2, lalu kantin area lain, dan daftar Lokasi untuk Casual 5 Minute Talk dan Jum’at Bersih.
+- Batas jam resmi Shift Siang / Shift Malam. Saran pratinjau sementara: Siang 06:00–17:59, Malam selainnya (`SHIFT_SUGGESTION`).
+- Apakah area untuk Casual 5 Minute Talk dan Jum’at Bersih sama dengan empat area Manager Lunch (diasumsikan sama), dan apakah PAD Office / Common Area berlaku di semua area (diasumsikan ya).
+- Pemetaan peran "Manager" ke identitas CARE (kapabilitas atau jabatan), siapa yang boleh melapor Casual 5 Minute Talk (sekarang semua), dan apakah Director/Division leadership termasuk.
+- Konsistensi dengan master area CARE yang ada (Voice memakai Karawang 1, Karawang 2, Karawang 3, Sunter 1, Sunter 2 terpisah, sedangkan TFT memakai "Karawang 1 & 2").
+
+### 49.10 Refinement V2: otorisasi level minimum, Jum’at Bersih per Department, tiga foto, Leaderboard Divisi, filter periode — 30 November 2026
+
+Status: **dibangun secara lokal; belum di-commit, belum disetujui pengembang utama, belum dirilis.** Dasar: `TFT_REFINEMENT_V2_2026-11-30.md`. Menggantikan bagian §49.6, §49.7 dan §49.9 yang bertentangan; selebihnya tetap.
+
+**Standar kegiatan (direvisi):**
+
+| Kegiatan                | Jadwal | Unit akuntabilitas |
+| ----------------------- | ------ | ------------------ |
+| Manager Lunch with Team | Rabu   | Department         |
+| Casual 5 Minute Talk    | Kamis  | Section            |
+| Jum’at Bersih           | Jum’at | Department         |
+
+- **Otorisasi pelaporan = level organisasi minimum.** Level berurutan: Member < Group Leader < Section Head < Manager < Division Head < Director. Level minimum dan semua level di atasnya boleh melapor. Manager Lunch with Team dan Jum’at Bersih: minimal Manager. Casual 5 Minute Talk: **menunggu konfirmasi**, sementara terbuka untuk semua. Semua pengguna CARE tetap bisa melihat TFT. Pemeriksaan tetap di kartu, `+`, rute langsung, dan saat kirim. Dialog "Akses terbatas": "Laporan … hanya dapat dikirim oleh Manager atau jabatan di atasnya. Hubungi Manager unit kamu untuk melaporkannya."; tanpa istilah internal (Manager Up, SH Up, Hierarchical Reporting). Pratinjau memakai level simulasi `?simulasi-peran=member|group-leader|section-head|manager|division-head|director` (bawaan Manager, diingat per tab); tidak ada pengalih peran di layar. Pemetaan ke identitas CARE dan cakupan unit pelapor level atas belum dikonfirmasi; arsitektur otorisasi CARE tidak diubah.
+- **Jum’at Bersih per Department (aturan bisnis menyeluruh):** kartu Beranda, pilihan unit (Department), validasi kirim (unit harus ditawarkan untuk kegiatan itu), kewajiban mingguan, agregasi organisasi, Monitoring, dan Leaderboard. Satu kewajiban per unit per kegiatan per minggu; beberapa laporan dari Department yang sama di minggu yang sama = satu penyelesaian. Shift dan lokasi tidak menambah kewajiban. Pembatasan lokasi PAD tetap. Karena tidak ada kegiatan di tingkat Group, organisasi contoh berhenti di Section dan drill-down Monitoring adalah Divisi → Departemen → Section (halaman Section tanpa peringkat di bawahnya).
+- **Completion Rate tidak berubah:** total selesai ÷ total berlaku × 100%; selesai dan terlambat dihitung, yang jatuh tempo hari ini atau nanti tidak menurunkan angka.
+- **Dokumentasi maksimal 3 foto** untuk ketiga kegiatan: keterangan "Maksimal 3 foto (wajib minimal 1)", ubin tambah "Tambah Foto (n/3)", pesan "Maksimal 3 foto.", dan layanan menolak kiriman di luar 1–3 foto. Laporan lama tidak dipotong (contoh yang ada berisi ≤ 3 foto; tampilan detail dan galeri menampilkan semua foto yang tersimpan).
+- **Shift otomatis:** jam kerja resmi Shift Siang 07:15–16:00, Shift Malam 21:00–05:45 (dicatat sebagai `OFFICIAL_SHIFT_HOURS`). Saran otomatis sengaja memakai konvensi siang/malam, bukan jam resmi: 06:00–17:59 Siang, 18:00–05:59 Malam, dari jam lokal perangkat saat formulir dibuka; pilihan manual tidak pernah ditimpa. Berlaku untuk Casual 5 Minute Talk dan Jum’at Bersih.
+- **Leaderboard hanya Divisi:** tab Divisi/Departemen/Section/Group dan filter unit induk dihapus. Podium, daftar, indikator, aturan peringkat dan seri (peringkat sama bila rate dan jumlah selesai sama) tetap, dengan perhitungan yang sama dengan Monitoring. Memilih Divisi membuka Monitoring Divisi itu dengan periode dan kegiatan yang sama.
+- **Filter periode seragam** (Aktivitas, Monitoring, Leaderboard): dropdown **Bulan** (dengan "Semua" = setahun penuh) dan **Tahun** (tahun ini dan tahun lalu; bulan setelah bulan berjalan tidak ditawarkan), di bilah atas dan di lembar filter. Tanpa radio Bulanan/Tahunan atau tombol "Bulan & Tahun". Parameter URL `periode` = `YYYY-MM`, `YYYY`, atau (Monitoring) `YYYY-MM-DD..YYYY-MM-DD`.
+- **Filter Monitoring:** Bulan, Tahun, tombol **Rentang Tanggal** di bawahnya, lalu Divisi → Departemen → Section (anak direset saat induk berganti) dan Jenis Aktivitas. Rentang Tanggal membuka Tanggal Mulai/Akhir (terisi awal dengan batas bulan terpilih), menonaktifkan Bulan/Tahun, bisa dibatalkan ("Batalkan Rentang Tanggal") untuk kembali ke bulan/tahun sebelumnya, dan divalidasi ("Isi tanggal mulai.", "Isi tanggal akhir.", "Tanggal mulai tidak boleh setelah tanggal akhir."). Rentang inklusif dan dipakai oleh indikator, rincian kegiatan, peringkat organisasi dan drill-down; bilah atas menampilkan rentangnya. Tren tetap bulanan untuk tahun awal rentang; "dari bulan lalu" hanya untuk periode bulan.
+- **Atribusi periode (SEMENTARA, menunggu konfirmasi bisnis):** kewajiban mingguan masuk ke sebuah periode bila **tanggal jadwalnya** (Rabu/Kamis/Jum’at) ada di dalam periode itu, inklusif. Satu aturan untuk bulan, tahun dan rentang, terpusat di `scheduledDates` (`monitoring/tft-completion.ts`).
+- **Filter Leaderboard:** Bulan, Tahun, Jenis Aktivitas saja (tanpa filter organisasi dan tanpa rentang tanggal). **Filter Aktivitas:** Bulan, Tahun, Jenis Aktivitas; filter lanjutan (Area, Shift, organisasi) tetap di backlog.
+- **Interaksi filter:** Terapkan Filter menerapkan; Reset mengembalikan bulan dan tahun berjalan, seluruh organisasi, semua kegiatan, dan menghapus rentang tanggal. Satu komponen lembar filter (`TftFilterDialog`) dan satu komponen periode (`TftPeriodFields`) dipakai ketiga halaman.
+
+**Masih menunggu:** daftar kantin dan lokasi resmi; pemetaan peran CARE dan cakupan pelaporan level atas; level minimum Casual 5 Minute Talk; konfirmasi area bersama dan berlakunya lokasi PAD; konfirmasi atribusi kewajiban untuk rentang tanggal.
+
+### 49.11 Refinement V3: desktop responsif, Master Data V1.0, level minimum final, filter periode — 2 Desember 2026
+
+Status: **dibangun secara lokal; belum di-commit, belum disetujui pengembang utama, belum dirilis.** Dasar: `TFT_Refinement_V3.md` dan `TFT_Master_Data_V1.zip` (2 Desember 2026). Menggantikan bagian §49.9 dan §49.10 yang bertentangan; selebihnya tetap. Mobile tidak didesain ulang.
+
+- **Desktop (≥ 1280 px, breakpoint CARE):** sidebar CARE tetap (Home aktif); TFT tampil sebagai satu kartu lebar (maks. 1180 px) dengan header TFT, lalu navigasi horizontal **Beranda | Aktivitas | Monitoring | Leaderboard** dan tombol **Lapor Kegiatan** di kanan (Opsi A). Tanpa bottom nav di desktop; mobile tetap bottom nav lima butir tanpa navigasi horizontal. Beranda: hero penuh, lalu Pilih Kegiatan dan Cerita dari TMMIN berdampingan. Aktivitas: judul halaman, periode + Filter di kanan, kartu dua kolom. Monitoring: kartu ringkasan (Completion Rate, tren, tiga kegiatan) dan kartu Performa berdampingan. Leaderboard: podium di tengah, daftar selebar kartu. Formulir laporan (Manager Lunch, Casual, Jum’at Bersih), Dokumentasi, sukses, galeri dan tren: satu kolom terpusat 760 px (V0.2). Detail Aktivitas V0.2: tautan kembali ("Kembali ke Aktivitas") terpisah di atas judul halaman; satu kartu dengan fakta di kiri dan foto di kanan. Semua aturan desktop ada di `home/tft-desktop.css`, dibatasi `.tft-v2[data-desktop]`.
+- **Periode dan filter:** judul "Peringkat Divisi" dihapus dari Leaderboard. Bulan menawarkan **12 bulan** (juga setelah bulan berjalan; bulan tanpa data menampilkan kosong/N/A seperti biasa); opsi **"Semua"** tebal. Aktivitas kini punya **Rentang Tanggal** yang sama dengan Monitoring (berdasarkan tanggal kegiatan, inklusif; pesan kosong "Belum ada aktivitas pada …"). Leaderboard tetap tanpa rentang.
+- **Master Data V1.0 (data bisnis terkonfirmasi):** 4 area (Karawang 1 & 2, Karawang 3, Sunter 1, Sunter 2). **16 kantin** dari 5 plant untuk Manager Lunch; Karawang 1 & 2 menampilkan 10 kantin yang dikelompokkan per plant (Karawang 1: 7, Karawang 2: 3). Nama sama (Staff di Karawang 1, Karawang 3, Sunter 1) dibedakan oleh ID master. Laporan menyebut kantin sebagai "Kantin <nama>". **20 lokasi dasar** untuk Casual 5 Minute Talk dan Jum’at Bersih; CMK satu lokasi. Common Area bukan lokasi dasar. Label data sementara dihapus. ID master dipakai apa adanya; JSON adalah referensi bisnis, bukan skema produksi. Laporan lama menyimpan nama area/tempat saat dikirim, jadi tidak ditulis ulang.
+- **Dropdown bertingkat:** ganti area → tempat direset; ganti unit ke Divisi lain → tempat direset (aturan PAD).
+- **Aturan lokasi Jum’at Bersih:** unit PAD hanya **PAD Office** area itu + **Common Area**; unit non-PAD mendapat daftar area **tanpa** PAD Office dan Common Area. Diterapkan di UI dan saat kirim. Casual 5 Minute Talk tetap memakai daftar lengkap.
+- **Level minimum (final):** Manager Lunch with Team **Manager Up**; Casual 5 Minute Talk **Section Head Up**; Jum’at Bersih **Manager Up**. Pemeriksaan di kartu, `+`/Lapor Kegiatan, rute langsung dan saat kirim. Dialog tetap; teks mengikuti level ("… hanya dapat dikirim oleh Section Head atau jabatan di atasnya …"). Pemetaan ke peran produksi CARE belum diasumsikan.
+- **Tidak dibangun (konteks saja):** Aktivitas Saya, Edit/Hapus Laporan, Bagikan Aktivitas, Notification Center; tidak ada kontrol nonfungsional, infrastruktur notifikasi CARE tidak diubah.
+- **Batasan diketahui:** melintasi 1280 px saat mengisi laporan memasang ulang TFT (struktur shell CARE berbeda antara mobile dan desktop), sehingga draf dan data simulasi pratinjau hilang. Perlu keputusan bila draf harus bertahan.
+
+**Masih menunggu:** pemetaan peran CARE dan cakupan pelaporan level atas; konfirmasi atribusi kewajiban untuk rentang tanggal; gambar referensi desktop formulir V0.2 (tidak terlampir); penempatan aksi pelaporan desktop yang disetujui.
+
+### 49.12 Refinement V4: Aktivitas Saya, Edit/Hapus, Bagikan, Tidak Ada Kegiatan, penilaian Admin, notifikasi, kontinuitas draf — 2 Desember 2026
+
+Status: **dibangun secara lokal; belum di-commit, belum disetujui pengembang utama, belum dirilis.** Dasar: `TFT_Refinement_V4.md`. Semua di modul TFT `apps/web-voice` di balik `VITE_TFT_PREVIEW`; build tanpa flag tidak berubah.
+
+- **Aktivitas Saya:** tab **Semua Aktivitas | Aktivitas Saya** (`?tab=saya`); periode, filter dan rentang tanggal tetap. Aktivitas Saya = laporan dan keterangan milik akun yang masuk. Menu elipsis: pemilik **Edit Laporan, Bagikan Aktivitas, Hapus Laporan**; orang lain dan item contoh tanpa pemilik **Bagikan Aktivitas** saja. Keterangan tidak dibagikan (hanya pemilik dan Admin yang melihatnya).
+- **Kepemilikan dan 24 jam (`report/tft-records.ts`):** pemilik boleh mengubah/menghapus sampai 24 jam sejak `submittedAt` ASLI; edit tidak mengulang jendela. Setelah itu Edit/Hapus tetap terlihat tetapi tidak tersedia, dengan teks persis "Laporan hanya dapat diubah dalam waktu 24 jam setelah dikirim. Hubungi Admin untuk melakukan perubahan." (hapus: teks setara). Diperiksa di menu, rute langsung (`/time-for-team/ubah/:id` menampilkan alasan saja) dan di layanan pada setiap perubahan.
+- **Edit Laporan:** dua langkah yang sama, terisi; judul "Edit Laporan", tombol "Simpan Perubahan". ID, jenis kegiatan, pelapor dan waktu kirim asli tetap. Foto tersimpan dipertahankan kecuali dihapus; total 1–3. Validasi, kewenangan pelaporan dan unit sama dengan laporan baru. Riwayat mencatat setiap field yang berubah (lama → baru), pelaku dan waktu. Aktivitas, Detail, Monitoring dan Leaderboard membaca data yang sama sehingga langsung ikut.
+- **Hapus Laporan:** dialog "Hapus Laporan?" dengan teks persis dan tombol Batal / Hapus Laporan. Soft delete: catatan tetap (Admin bisa melihat beserta riwayat), hilang dari Aktivitas dan perhitungan. Kewajiban dihitung ulang dengan mesin bersama: masih ada laporan valid lain → tetap selesai; tidak ada → kembali ke aturan tanggal jadwal / penilaian.
+- **Bagikan Aktivitas:** dialog (desktop) / bottom sheet (mobile): link aktivitas CARE terautentikasi, **Salin Link**, konfirmasi "Link berhasil disalin.", catatan "Hanya pengguna CARE yang berwenang dapat membuka link ini." Tanpa halaman publik atau pesan. Aktivitas terhapus/tersembunyi menampilkan "Aktivitas tidak ditemukan".
+- **Jadwal:** tidak ada batas akhir; tanggal kegiatan tetap terpisah dari waktu kirim. Kewajiban mingguan dan kewenangan tidak berubah.
+- **Tidak Ada Kegiatan:** tautan teks tenang di paling bawah formulir laporan, di bawah tombol utama. Form: jenis kegiatan (banner), unit, tanggal kegiatan (pilihan tanggal jadwal: berikutnya + 12 minggu ke belakang; layanan menerima tanggal jadwal lampau mana pun), alasan wajib 10–300 karakter, catatan "Alasan akan ditinjau oleh Admin.", tombol **Kirim Keterangan**. Status **Menunggu Peninjauan**; tidak otomatis selesai/dikecualikan. Ditolak bila kewajiban minggu itu sudah punya laporan valid atau keterangan aktif. Aturan pemilik dan 24 jam sama; keterangan yang sudah dinilai tertutup bagi pemiliknya.
+- **Penilaian Admin:** Terlaksana (+1/+1), Tidak Terlaksana (0/+1, berlaku walau tanggal belum lewat), Pengecualian (0/0); alasan Admin wajib. Menunggu: aturan tanggal jadwal. Penyebut nol → N/A, unit tidak diperingkat. Satu kewajiban per unit/kegiatan/minggu: laporan valid selalu menentukan; penilaian berlaku lagi bila laporan dihapus. Penilaian ulang dicatat (lama → baru).
+- **Administrasi TFT (SIMULASI):** di dalam modul TFT, hanya dengan `?simulasi-admin=ya`: **Manajemen Laporan** (semua catatan, filter jenis, termasuk yang dihapus, koreksi di luar 24 jam dengan alasan wajib, hapus dengan alasan wajib, riwayat) dan **Peninjauan Kegiatan** (Menunggu / Sudah Dinilai, alasan pelapor, tiga hasil + alasan, simpan dan hitung ulang). Masuk dari Beranda. Bukan izin CARE; tempat sebenarnya CARE Admin (`apps/web-admin`).
+- **Notifikasi:** pusat notifikasi CARE kini punya tab **CARE | Time for Team** (`/notifications?tab=tft`); halaman CARE tidak diubah. Tab TFT: Semua / Belum Dibaca, titik belum dibaca, Tandai Semua Dibaca, tandai dibaca/belum per item, Buka menuju tujuan. Lonceng TFT membuka tab ini dan titiknya kini nyata. Pengingat H-1 / Hari H / H+1 (Selasa–Kamis, Rabu–Jumat, Kamis–Sabtu) untuk pengguna berwenang per unit, satu per tahap/unit/tanggal, berhenti bila ada laporan valid atau keterangan; H+1 dinilai ulang setelah penghapusan. Admin: keterangan baru, dan laporan/hapus yang memengaruhi penilaian. Pemilik: hasil penilaian. Jam kirim (07:00 diasumsikan), libur dan pengingat setelah H+1 dapat dikonfigurasi (`TFT_REMINDER_CONFIG`) dan MENUNGGU keputusan. Pengingat dibuat saat daftar dibaca; tidak ada penjadwal.
+- **Kontinuitas draf:** draf laporan, koreksi dan keterangan disimpan di store per layanan di luar pohon React; melintasi 1280 px tidak lagi menghapus isian, foto atau langkah. Hanya memori: muat ulang tetap mulai dari awal, tidak ada penyimpanan ke disk. Meninggalkan formulir tetap meminta konfirmasi dan membuang draf.
+
+**Konflik aturan (diputuskan, lihat §49.13):** (1) laporan valid menang atas penilaian dan Admin diberi tahu — disetujui (BL-01). (2) ~~penilaian ikut pindah~~ — diganti: koreksi unit/tanggal keterangan yang sudah dinilai wajib dinilai ulang (BL-02). (3) keterangan di muka diizinkan (BL-03); batas di muka tetap sampai tanggal jadwal berikutnya, menunggu konfirmasi. (4) edit unit/tanggal oleh pemilik dalam 24 jam diizinkan, kedua kewajiban dihitung ulang (BL-04).
+
+**Masih menunggu:** integrasi CARE Admin dan izin Admin sebenarnya; API/penyimpanan backend dan migrasi; penjadwal dan pengiriman notifikasi (push), jam kirim, libur; login yang mempertahankan tujuan deep link (CARE saat ini mengarahkan ke `/login` tanpa tujuan); kebijakan persistensi/privasi draf (muat ulang, ganti akun, perangkat bersama).
+
+### 49.13 Penyesuaian aturan bisnis TFT (BL-01–BL-13) di pratinjau — 3 Desember 2026
+
+Status: **dibangun secara lokal; belum di-commit, belum disetujui pengembang utama.** Dasar: `TFT_BUSINESS_RULES_MASTER.md` V1.0 dan rencana integrasi `.agent/tftIntegrationPlan.md` (irisan 1). Hanya frontend pratinjau; tetap di balik `VITE_TFT_PREVIEW`. Menggantikan bagian §49.12 yang bertentangan.
+
+- **BL-06:** alasan Tidak Ada Kegiatan wajib (tidak kosong), maksimal 300 karakter, **tanpa minimal 10 karakter**.
+- **BL-05:** batas 12 minggu dihapus. Tanggal kegiatan keterangan kini diisi seperti formulir laporan (DD/MM/YYYY + kalender); boleh tanggal jadwal mana pun di masa lalu. Harus hari jadwal kegiatan ("Pilih tanggal hari Rabu.") dan paling lambat tanggal jadwal berikutnya (BL-03; batas di muka menunggu konfirmasi). Batas awal = tanggal mulai TFT (INT-04), belum ditetapkan.
+- **BL-02:** jika unit atau tanggal keterangan yang sudah dinilai dikoreksi, penilaian **tidak pindah**: status kembali ke Menunggu Peninjauan, riwayat mencatat "penilaian lama → Menunggu Peninjauan", keterangan masuk lagi ke antrean Peninjauan Kegiatan. Koreksi alasan saja tidak membatalkan penilaian (INT-12 masih terbuka).
+- **BL-09 / BL-11:** pengingat 07:00 WIB; tidak ada pengingat setelah H+1. Libur tetap terbuka (INT-07).
+- **V4-001:** judul "Manajemen Laporan" (dan "Peninjauan Kegiatan", "Detail Laporan") tidak lagi tampil dua kali di desktop.
+- **Belum (irisan berikutnya):** draf per akun yang bertahan setelah muat ulang (BL-13) butuh penyimpanan backend; tetap hanya memori di pratinjau.
+
+**Keputusan integrasi (4 Desember 2026, rinci di `.agent/tftIntegrationPlan.md` §8):** diputuskan Product Owner — INT-02 pelaporan untuk unit sendiri dan bawahan (Manager: Department sendiri; Section Head: Section sendiri; Division Head: seluruh unit Division; Director: seluruh unit Directorate); INT-05 penilaian, koreksi dan penghapusan hanya CARE Admin, Division Admin hanya melihat data divisinya; INT-14 topik wajib untuk Casual 5 Minute Talk dan Jum’at Bersih. Diselesaikan dari arsitektur CARE: INT-01, 03, 06, 08, 09, 10, 12, 13, 16. Rekomendasi berlaku kecuali diubah: INT-07 pengingat tetap dikirim saat libur; INT-11 saran shift Siang 06:30–18:29 / Malam 18:30–06:29, tanggal malam = tanggal mulai shift; INT-15 keterangan tidak tampil di Semua Aktivitas. **Masih terbuka:** INT-04 tanggal mulai TFT (dibuat sebagai pengaturan; wajib sebelum rilis).
+
+**Integrasi end-to-end lokal (4 Desember 2026, ADR-0087):** TFT kini berjalan di CARE API (`/api/v1/tft`, `/api/v1/admin/tft`) dengan tabel PostgreSQL sendiri, akun dan snapshot organisasi CARE, foto lewat `MediaService`, notifikasi dan pengingat 07:00 WIB lewat Outbox/Web Push, serta audit. Semua di balik `TFT_ENABLED` (bawaan mati; API menjawab 404). Peninjauan, koreksi dan penghapusan pindah ke CARE Admin (menu Time for Team; Division Admin hanya melihat divisinya). Notifikasi TFT tidak tampil di daftar notifikasi CARE. Diuji dengan organisasi sintetis, bukan data HR asli. **Belum:** draf di server (INT-08), perubahan saran shift (INT-11), kartu Home CARE masih "Coming Soon"; belum di-commit dan belum ditinjau pengembang utama.
+
+**Kesiapan merge (7 Desember 2026, lokal, belum di-commit):** draf di server (BL-13/INT-08) dan saran shift Siang 06:30–18:29 / Malam 18:30–06:29 (INT-11) sudah dibangun. Kartu Home CARE membuka TFT hanya pada build pratinjau dengan data API; build lain tetap "Coming Soon". Diverifikasi dengan data organisasi asli (`CARE_ORG DATA_OCT.xlsx`) yang hanya dimuat ke database lokal lewat impor CARE: 8.484 baris masuk, 75 baris tidak lengkap dikeluarkan (perlu diperbaiki HR). Hasil uji, isu CARE bersama untuk pengembang utama, dan hal terbuka ada di `.agent/tftIntegrationPlan.md` §8b. **Masih terbuka:** UAT dan persetujuan Product Owner, tanggal mulai TFT (INT-04), cara rilis mengaktifkan TFT, tinjauan pengembang utama, dan paket merge.
+
 ## 50. Nama pelapor Private yang disembunyikan juga tertutup bagi CARE Admin — 17 November 2026
 
 Keputusan pemilik produk: bila pelapor Private memilih menyembunyikan nama, aplikasi Admin juga hanya menampilkan alias (mis. `Reporter-000047`). ADR-0085.

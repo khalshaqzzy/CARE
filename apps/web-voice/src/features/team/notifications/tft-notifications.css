@@ -1,0 +1,45 @@
+/* Time for Team tab of the notification center (preview builds only). */
+.tft-notif > .care-tabs > .care-tabs__list {
+  margin-bottom: var(--space-4);
+}
+.tft-notif__back {
+  align-self: flex-start;
+  margin-left: calc(var(--space-2) * -1);
+}
+.tft-notif__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.tft-notif__head > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tft-notif__count {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+.tft-notif__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.tft-notif__actions .notification-row__open {
+  margin-top: 0;
+}
+.tft-notif__toggle {
+  color: var(--text-secondary);
+}
+.tft-notif .tft-v2-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

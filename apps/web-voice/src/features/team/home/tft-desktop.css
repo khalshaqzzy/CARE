@@ -1,0 +1,272 @@
+/* ===== Time for Team desktop (Refinement V3, preview build only) =====
+   CARE's desktop breakpoint (1280 px): TFT sits beside the existing CARE
+   sidebar as one wide card with horizontal TFT navigation (Option A).
+   Approved references: TFT_Desktop_* v0.1 / v0.2. Mobile is unchanged:
+   every layout rule here sits inside the media query, except the two
+   helpers that hide desktop-only titles on smaller screens. */
+
+/* Desktop-only page titles: announced but not shown on mobile. */
+.tft-v2-desktop-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.tft-v2-desktop-only {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .tft-v2[data-desktop] {
+    --tft-v2-wide: 1180px;
+    width: 100%;
+    max-width: var(--tft-v2-wide);
+    min-height: 0;
+    margin: 0 auto;
+    padding: 0 1.25rem 2rem;
+    overflow: clip;
+    border: 1px solid #e6ebf3;
+    border-radius: 1.5rem;
+    box-shadow: 0 10px 30px rgb(23 42 135 / 6%);
+  }
+
+  /* Header: back, TFT mark + title centred, bell; a rule under it. */
+  .tft-v2[data-desktop] .tft-v2-header {
+    position: static;
+    max-width: none;
+    padding: 1rem 0.25rem 0.75rem;
+    border-bottom: 1px solid #e6ebf3;
+  }
+
+  /* Horizontal TFT navigation with the report action on the right. */
+  .tft-v2[data-desktop] .tft-v2-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0 0.25rem;
+  }
+  .tft-v2[data-desktop] .tft-v2-tabs__list {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tft-v2[data-desktop] .tft-v2-tabs__item {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.6rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: none;
+    color: var(--tft-v2-navy);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .tft-v2[data-desktop] .tft-v2-tabs__item:hover {
+    background: #f1f5fd;
+  }
+  .tft-v2[data-desktop] .tft-v2-tabs__item[aria-current='page'] {
+    background: var(--tft-v2-blue-soft);
+    color: var(--tft-v2-blue);
+    font-weight: 800;
+  }
+  .tft-v2[data-desktop] .tft-v2-tabs__report {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 1.5rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: var(--tft-v2-blue);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .tft-v2[data-desktop] .tft-v2-tabs__report:hover {
+    background: #1a52c4;
+  }
+
+  .tft-v2[data-desktop] .tft-v2__main {
+    padding-top: 0.75rem;
+  }
+
+  /* Pages use the full card width; forms stay a centred column (V0.2). */
+  .tft-v2[data-desktop] .tft-v2-page {
+    max-width: none;
+    padding: 0.75rem 0.75rem 1rem;
+  }
+  .tft-v2[data-desktop] .tft-v2-page--form,
+  .tft-v2[data-desktop] .tft-v2-gallery,
+  .tft-v2[data-desktop] .tft-v2-trend {
+    max-width: 760px;
+  }
+
+  /* Page title row (Detail Aktivitas, Dokumentasi, Tren): back link, then title. */
+  .tft-v2[data-desktop] .tft-v2-pagetitle {
+    display: grid;
+    justify-items: start;
+    gap: 0.6rem;
+    padding: 0.25rem 0.75rem 0.25rem;
+  }
+  .tft-v2[data-desktop] .tft-v2-pagetitle__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    color: var(--tft-v2-blue);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .tft-v2[data-desktop] .tft-v2-pagetitle__back:hover {
+    text-decoration: underline;
+  }
+  .tft-v2[data-desktop] .tft-v2-pagetitle__title {
+    margin: 0;
+    color: var(--tft-v2-navy);
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
+  /* The gallery and trend columns centre under a left-aligned title row. */
+  .tft-v2[data-desktop] .tft-v2-pagetitle:has(+ .tft-v2-gallery),
+  .tft-v2[data-desktop] .tft-v2-pagetitle:has(+ .tft-v2-trend) {
+    max-width: 760px;
+    margin-inline: auto;
+  }
+
+  /* Toolbar: page title left, period + Filter right. */
+  .tft-v2[data-desktop] .tft-v2-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .tft-v2[data-desktop] .tft-v2-desktop-title {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    color: var(--tft-v2-navy);
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+  .tft-v2[data-desktop] .tft-v2-desktop-only {
+    display: block;
+  }
+  .tft-v2[data-desktop] .tft-v2-toolbar .tft-v2-feed__bar {
+    flex: 0 1 auto;
+  }
+  .tft-v2[data-desktop] .tft-v2-toolbar .tft-v2-period[data-compact] .tft-v2-period__month select {
+    min-width: 11rem;
+  }
+
+  /* Beranda: full-width hero, then activities and stories side by side. */
+  .tft-v2[data-desktop] .tft-v2-hero {
+    max-width: none;
+    margin-top: 0.75rem;
+    overflow: hidden;
+    border-radius: 1rem;
+  }
+  .tft-v2[data-desktop] .tft-v2-hero__art {
+    aspect-ratio: 1064 / 300;
+  }
+  .tft-v2[data-desktop] .tft-v2-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+    max-width: none;
+    margin: 0;
+    padding: 1.5rem 0.25rem 0.5rem;
+    border-radius: 0;
+  }
+  .tft-v2[data-desktop] .tft-v2-section + .tft-v2-section {
+    margin-top: 0;
+  }
+
+  /* Aktivitas: two columns of cards. */
+  .tft-v2[data-desktop] .tft-v2-feed__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1.25rem;
+  }
+
+  /* Detail Aktivitas (V0.2): one card, facts left, photos right. */
+  .tft-v2[data-desktop] .tft-v2-detail {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2.5rem;
+    align-items: start;
+    margin: 0.25rem 0.75rem 0;
+    padding: 1.5rem;
+    border: 1px solid #e6ebf3;
+    border-radius: 1.25rem;
+  }
+  .tft-v2[data-desktop] .tft-v2-detail > * {
+    grid-column: 1;
+  }
+  .tft-v2[data-desktop] .tft-v2-detail > .tft-v2-act-head {
+    grid-column: 1 / -1;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .tft-v2[data-desktop] .tft-v2-detail > .tft-v2-facts {
+    border: 0;
+  }
+  .tft-v2[data-desktop] .tft-v2-detail > .tft-v2-detail__photos {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    padding-top: 0.9rem;
+  }
+
+  /* Monitoring: summary card and ranking card side by side. */
+  .tft-v2[data-desktop] .tft-v2-monitor__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: stretch;
+  }
+  .tft-v2[data-desktop] .tft-v2-monitor__summary,
+  .tft-v2[data-desktop] .tft-v2-monitor__layout > .tft-v2-rank {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid #e6ebf3;
+    border-radius: 1.25rem;
+  }
+  .tft-v2[data-desktop] .tft-v2-monitor__layout > .tft-v2-rank {
+    margin: 0;
+  }
+  /* A Section has no ranking below it: the summary keeps half the width. */
+  .tft-v2[data-desktop] .tft-v2-monitor__summary:only-child {
+    grid-column: 1;
+  }
+
+  /* Leaderboard: a centred podium, list across the card. */
+  .tft-v2[data-desktop] .tft-v2-board__badge {
+    justify-content: flex-end;
+  }
+  .tft-v2[data-desktop] .tft-v2-podium {
+    width: min(100%, 44rem);
+    margin-inline: auto;
+    gap: 1rem;
+  }
+  .tft-v2[data-desktop] .tft-v2-podium__name {
+    font-size: 1rem;
+  }
+
+  /* Dialogs: the filter sheet stays a readable width. */
+  .tft-v2[data-desktop] .tft-v2-mfilter {
+    min-width: 26rem;
+  }
+}
