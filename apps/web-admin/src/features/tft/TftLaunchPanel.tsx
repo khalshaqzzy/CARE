@@ -26,7 +26,8 @@ function describe(row: HistoryRow) {
 
 /**
  * Time for Team launch controls (INT-04). CARE Admin opens or closes employee
- * access and sets the effective start date; a Division Admin only reads.
+ * access and sets the effective start date, independently of each other; a
+ * Division Admin only reads. Open without a reached start date is browse-only.
  */
 export function TftLaunchPanel() {
   const { session } = useAuth();
@@ -70,6 +71,17 @@ export function TftLaunchPanel() {
               ) : null}
             </span>
           </div>
+          <div className="admin-kv__row">
+            <span className="admin-kv__label">Pelaporan</span>
+            <span>
+              <span
+                className="admin-pill"
+                data-tone={launch.reportingActive ? 'success' : 'neutral'}
+              >
+                {launch.reportingActive ? 'Aktif' : 'Belum aktif'}
+              </span>
+            </span>
+          </div>
         </div>
         {launch.canEdit ? (
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
@@ -81,9 +93,7 @@ export function TftLaunchPanel() {
                 Tutup akses
               </Button>
             ) : (
-              <Button disabled={!launch.startDate} onClick={() => setChange('open')}>
-                Buka akses
-              </Button>
+              <Button onClick={() => setChange('open')}>Buka akses</Button>
             )}
           </div>
         ) : null}
@@ -179,7 +189,11 @@ function ChangeDialog({
         : 'Tanggal mulai';
   const description =
     change === 'open'
-      ? `Karyawan dapat memakai Time for Team. Dihitung mulai ${dateText(launch.startDate)}.`
+      ? launch.launched
+        ? `Karyawan dapat memakai Time for Team. Dihitung mulai ${dateText(launch.startDate)}.`
+        : launch.startDate
+          ? `Karyawan dapat melihat Time for Team. Pelaporan mulai ${dateText(launch.startDate)}.`
+          : 'Karyawan dapat melihat Time for Team. Pelaporan belum aktif sampai tanggal mulai ditetapkan.'
       : change === 'close'
         ? 'Karyawan tidak dapat membuka Time for Team dan pengingat berhenti. Data tetap tersimpan.'
         : 'Minggu sebelum tanggal ini tidak dihitung.';

@@ -45,12 +45,17 @@ export type TftAdminRecord = {
 
 export type TftLaunchAction = 'TFT_ACCESS_OPENED' | 'TFT_ACCESS_CLOSED' | 'TFT_START_DATE_CHANGED';
 
-/** Launch controls (INT-04): employee access and the effective start date. */
+/**
+ * Launch controls (INT-04): employee access and the effective start date,
+ * set independently.
+ */
 export type TftLaunchSettings = {
   open: boolean;
   startDate: string | null;
-  /** Open and the start date has arrived: the start date is locked. */
+  /** The start date has arrived (Open or not): obligations count, the date is locked. */
   launched: boolean;
+  /** Open and the start date has arrived: employees may report. */
+  reportingActive: boolean;
   version: number;
   updatedAt: string;
   canEdit: boolean;

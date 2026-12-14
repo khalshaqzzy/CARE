@@ -168,44 +168,138 @@ describe('Time for Team', () => {
     return send(who, 'put', '/admin/tft/launch', { expectedVersion: version, ...body });
   };
 
-  it('stays closed until CARE Admin opens it with a Monday start date', async () => {
+  /** Monday `weeks` weeks after the current week's Monday (WIB). */
+  const mondayIn = (weeks: number) => daysBefore(lastWeekday(1), -7 * weeks);
+  const notStarted = async (who: string) => {
+    const permissions = (await get(who, '/tft/permissions').expect(200)).body;
+    expect(
+      ['manager-lunch', 'casual-talk', 'jumat-bersih'].map((id) => permissions[id].allowed),
+    ).toEqual([false, false, false]);
+    return permissions.notStarted as { startDate: string | null } | undefined;
+  };
+  const tryReporting = async () => {
+    const unit = (await get('head', '/tft/units?activity=manager-lunch').expect(200)).body[0];
+    const sent = await report('head', {
+      activityId: 'manager-lunch',
+      unitId: unit.id,
+      date: lastWeekday(3),
+      shift: null,
+      location: { areaId: 'krw12', placeId: 'canteen-krw1-staff' },
+      topics: [],
+      summary: 'Belum mulai.',
+      showSummaryInFeed: true,
+    });
+    const explained = await send('head', 'post', '/tft/explanations', {
+      activityId: 'manager-lunch',
+      unitId: unit.id,
+      date: lastWeekday(3),
+      reason: 'Libur nasional.',
+    });
+    return [sent, explained] as const;
+  };
+  const remindersOn = (day: string) =>
+    app.get(TftNotifyService).sendDueReminders(new Date(`${day}T08:00:00+07:00`));
+
+  it('keeps access and the start date independent (INT-04 revision)', async () => {
+    // Closed + unset (default): Coming Soon, nothing runs.
     expect((await get('head', '/tft/access').expect(200)).body).toEqual({
       open: false,
       startDate: null,
+      reportingActive: false,
     });
     await get('head', '/tft/permissions').expect(404);
     await get('divadmin', '/admin/tft/summary').expect(404);
     const prepared = (await get('admin', '/admin/tft/launch').expect(200)).body;
-    expect(prepared).toMatchObject({ open: false, startDate: null, canEdit: true, history: [] });
+    expect(prepared).toMatchObject({
+      open: false,
+      startDate: null,
+      launched: false,
+      reportingActive: false,
+      canEdit: true,
+      history: [],
+    });
     await get('admin', '/admin/tft/summary').expect(200);
 
-    status(await launch('divadmin', { open: true, startDate: '2025-01-06' }), 404);
-    expect(
-      status(await launch('admin', { open: true, startDate: null }), 400).body.message,
-    ).toMatch(/tanggal mulai/i);
+    status(await launch('divadmin', { open: true, startDate: null }), 404);
     status(await launch('admin', { open: false, startDate: '2025-01-07' }), 400);
     status(
       await send('admin', 'put', '/admin/tft/launch', {
         expectedVersion: 99,
-        open: false,
-        startDate: '2025-01-06',
+        open: true,
+        startDate: null,
       }),
       409,
     );
 
-    status(await launch('admin', { open: false, startDate: '2025-01-06' }), 200);
+    // Open + unset: employees browse; reporting, obligations and reminders wait.
+    const browsing = status(await launch('admin', { open: true, startDate: null }), 200).body;
+    expect(browsing).toMatchObject({ open: true, startDate: null, reportingActive: false });
+    expect((await get('member', '/tft/access').expect(200)).body).toEqual({
+      open: true,
+      startDate: null,
+      reportingActive: false,
+    });
+    await get('member', '/tft/feed').expect(200);
+    await get('divadmin', '/admin/tft/summary').expect(200);
+    expect(await notStarted('head')).toEqual({ startDate: null });
+    for (const refused of await tryReporting()) {
+      expect(refused.status).toBe(403);
+      expect(refused.body.code).toBe('TFT_REPORTING_NOT_STARTED');
+      expect(refused.body.message).toMatch(/belum dimulai/);
+    }
+    const month = lastWeekday(3).slice(0, 7);
+    const idle = (await get('member', `/tft/monitoring?period=month&month=${month}`).expect(200))
+      .body;
+    expect(idle.rate).toBeNull();
+    expect(idle.activities.every((item: { applicable: number }) => item.applicable === 0)).toBe(
+      true,
+    );
+    expect(await remindersOn(lastWeekday(4))).toBe(0);
+
+    // Open + future start: still browse-only until the date.
+    const future = mondayIn(2);
+    status(await launch('admin', { open: true, startDate: future }), 200);
+    expect((await get('member', '/tft/access').expect(200)).body).toEqual({
+      open: true,
+      startDate: future,
+      reportingActive: false,
+    });
+    expect(await notStarted('head')).toEqual({ startDate: future });
+    const [early] = await tryReporting();
+    expect(early.status).toBe(403);
+    expect(early.body.message).toMatch(/dimulai/);
+    expect(await remindersOn(lastWeekday(4))).toBe(0);
+
+    // Closed + set: Coming Soon again; reminders suppressed.
+    status(await launch('admin', { open: false, startDate: future }), 200);
+    await get('head', '/tft/feed').expect(404);
     await get('head', '/tft/permissions').expect(404);
+    status(await launch('admin', { open: false, startDate: '2025-01-06' }), 200);
+    const closedSet = (await get('admin', '/admin/tft/launch').expect(200)).body;
+    // The start date has arrived, so it is locked even while access is Closed.
+    expect(closedSet).toMatchObject({ open: false, launched: true, reportingActive: false });
+    expect(await remindersOn(lastWeekday(4))).toBe(0);
+
+    // Reopened + reached: reporting follows the existing rules.
     const opened = status(await launch('admin', { open: true, startDate: '2025-01-06' }), 200).body;
-    expect(opened).toMatchObject({ open: true, startDate: '2025-01-06', launched: true });
+    expect(opened).toMatchObject({
+      open: true,
+      startDate: '2025-01-06',
+      launched: true,
+      reportingActive: true,
+    });
     expect(opened.history.map((event: { action: string }) => event.action)).toEqual([
       'TFT_ACCESS_OPENED',
       'TFT_START_DATE_CHANGED',
+      'TFT_ACCESS_CLOSED',
+      'TFT_START_DATE_CHANGED',
+      'TFT_ACCESS_OPENED',
     ]);
-    await get('head', '/tft/permissions').expect(200);
-    await get('divadmin', '/admin/tft/summary').expect(200);
+    expect(await notStarted('member')).toBeUndefined();
     expect((await get('member', '/tft/access').expect(200)).body).toEqual({
       open: true,
       startDate: '2025-01-06',
+      reportingActive: true,
     });
   });
 
@@ -577,7 +671,17 @@ describe('Time for Team', () => {
       await app.get(TftNotifyService).sendDueReminders(new Date(`${monday}T08:00:00+07:00`)),
     ).toBe(0);
     expect((await get('admin', '/admin/tft/records').expect(200)).body.length).toBe(before);
+    // Closing does not unlock the start date: history keeps its treatment.
+    const closedMove = await launch('admin', { open: false, startDate: daysBefore(monday, 7) });
+    expect(closedMove.status).toBe(409);
+    expect(closedMove.body.code).toBe('TFT_START_LOCKED');
+
+    // Reopening restores reporting with the same records and start date.
+    const reopened = status(await launch('admin', { open: true, startDate: monday }), 200).body;
+    expect(reopened).toMatchObject({ open: true, startDate: monday, reportingActive: true });
+    expect((await get('admin', '/admin/tft/records').expect(200)).body.length).toBe(before);
+    expect(await notStarted('member')).toBeUndefined();
     const audit = await db.auditEvent.count({ where: { resourceType: 'TFT_LAUNCH' } });
-    expect(audit).toBe(4);
+    expect(audit).toBe(8);
   });
 });

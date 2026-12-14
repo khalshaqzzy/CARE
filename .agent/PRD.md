@@ -3115,6 +3115,17 @@ Status: **dibangun secara lokal; belum di-commit, belum disetujui pengembang uta
 **Integrasi end-to-end lokal (4 Desember 2026, ADR-0087):** TFT kini berjalan di CARE API (`/api/v1/tft`, `/api/v1/admin/tft`) dengan tabel PostgreSQL sendiri, akun dan snapshot organisasi CARE, foto lewat `MediaService`, notifikasi dan pengingat 07:00 WIB lewat Outbox/Web Push, serta audit. Semua di balik `TFT_ENABLED` (bawaan mati; API menjawab 404). Peninjauan, koreksi dan penghapusan pindah ke CARE Admin (menu Time for Team; Division Admin hanya melihat divisinya). Notifikasi TFT tidak tampil di daftar notifikasi CARE. Diuji dengan organisasi sintetis, bukan data HR asli. **Belum:** draf di server (INT-08), perubahan saran shift (INT-11), kartu Home CARE masih "Coming Soon"; belum di-commit dan belum ditinjau pengembang utama.
 
 **Kesiapan merge (7 Desember 2026, lokal, belum di-commit):** draf di server (BL-13/INT-08) dan saran shift Siang 06:30–18:29 / Malam 18:30–06:29 (INT-11) sudah dibangun. Kartu Home CARE membuka TFT hanya pada build pratinjau dengan data API; build lain tetap "Coming Soon". Diverifikasi dengan data organisasi asli (`CARE_ORG DATA_OCT.xlsx`) yang hanya dimuat ke database lokal lewat impor CARE: 8.484 baris masuk, 75 baris tidak lengkap dikeluarkan (perlu diperbaiki HR). Hasil uji, isu CARE bersama untuk pengembang utama, dan hal terbuka ada di `.agent/tftIntegrationPlan.md` §8b. **Masih terbuka:** UAT dan persetujuan Product Owner, tanggal mulai TFT (INT-04), cara rilis mengaktifkan TFT, tinjauan pengembang utama, dan paket merge.
+**Revisi aturan peluncuran (14 Desember 2026, INT-04):** Akses dan Tanggal mulai kini pengaturan terpisah. CARE Admin dapat membuka atau menutup akses kapan saja, walau tanggal mulai belum ditetapkan; bawaan tetap Ditutup. Saat Dibuka sebelum tanggal mulai tiba (atau tanggal belum ditetapkan), karyawan dapat melihat dan menjelajah TFT, tetapi pelaporan, keterangan, kewajiban KPI baru, dan pengingat belum aktif; kartu laporan menampilkan popup "Pelaporan belum dimulai" ("Laporan dapat dikirim mulai DD/MM/YYYY." atau "Laporan dapat dikirim setelah tanggal mulai ditetapkan."). Panel Peluncuran menampilkan baris **Pelaporan** (Aktif / Belum aktif).
+
+| Akses   | Tanggal mulai    | Karyawan          | Pelaporan                     | KPI dan pengingat                           |
+| ------- | ---------------- | ----------------- | ----------------------------- | ------------------------------------------- |
+| Ditutup | Belum ditetapkan | Coming Soon       | Nonaktif                      | Belum dimulai                               |
+| Ditutup | Ditetapkan       | Coming Soon       | Nonaktif                      | Pengingat berhenti; data lama tetap         |
+| Dibuka  | Belum ditetapkan | Lihat dan jelajah | Nonaktif                      | Belum dimulai                               |
+| Dibuka  | Akan datang      | Lihat dan jelajah | Nonaktif sampai tanggal mulai | Belum dimulai sampai tanggal mulai          |
+| Dibuka  | Sudah tiba       | Tersedia          | Aktif sesuai aturan yang ada  | Mengikuti tanggal mulai dan aturan yang ada |
+
+Tanggal mulai yang sudah tiba terkunci (alasan + ketik `UBAH TANGGAL MULAI`), baik akses Dibuka maupun Ditutup. Perlakuan minggu saat akses Ditutup setelah tanggal mulai tidak diubah (masih dihitung seperti sebelumnya); keputusan Product Owner masih terbuka.
 
 ## 50. Nama pelapor Private yang disembunyikan juga tertutup bagi CARE Admin — 17 November 2026
 

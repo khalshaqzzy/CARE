@@ -51,7 +51,17 @@ Rehearsed in a temporary detached worktree: `origin/staging` (`c3d368e`) plus th
 
 Launch controls replace the earlier `TFT_ENABLED` / `TFT_START_DATE` variables and build flags (ADR-0087 decision 1), so the deploy allowlist, compose files and workforce build need no TFT changes. `TFT_PAD_DIVISION` keeps its code default.
 
-To launch, a CARE Admin: sets the start date (a Monday; INT-04, still the Product Owner's decision), then opens access. Both steps ask for confirmation and appear in the Peluncuran history and in Audit (`TFT_LAUNCH`). After launch the start date needs a reason and the phrase `UBAH TANGGAL MULAI` to change.
+A CARE Admin opens or closes access and sets the start date (a Monday; INT-04, still the Product Owner's decision) independently, in either order (revised 14 December 2026). Every change asks for confirmation and appears in the Peluncuran history and in Audit (`TFT_LAUNCH`). Open without a reached start date is browse-only:
+
+| Access | Start date | Employees          | Reporting                     | KPI and reminders                          |
+| ------ | ---------- | ------------------ | ----------------------------- | ------------------------------------------ |
+| Closed | Unset      | Coming Soon        | Disabled                      | Not started                                |
+| Closed | Set        | Coming Soon        | Disabled                      | Reminders suppressed; historical data kept |
+| Open   | Unset      | Browse and explore | Disabled                      | Not started                                |
+| Open   | Future     | Browse and explore | Disabled until the start date | Not started until the start date           |
+| Open   | Reached    | Available          | Enabled (existing rules)      | Count from the start date (existing rules) |
+
+Once the start date has arrived (Open or Closed) it needs a reason and the phrase `UBAH TANGGAL MULAI` to change.
 
 ## 6. Verification evidence
 
