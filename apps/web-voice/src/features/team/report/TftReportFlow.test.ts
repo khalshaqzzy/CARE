@@ -353,6 +353,47 @@ describe('reporting authorization (minimum level, simulated)', () => {
     expect(screen.queryByRole('list', { name: 'Langkah laporan' })).toBeNull();
   });
 
+  /** Open before the effective start date: browse-only (INT-04 revision). */
+  const beforeStart = (startDate: string | null): Service => {
+    const service = createMockTftReportService({ delayMs: 0, role: 'director' });
+    const closed = { allowed: false as const, requiredLevel: 'Manager' };
+    return {
+      ...service,
+      getReportingPermissions: () =>
+        Promise.resolve({
+          'manager-lunch': closed,
+          'casual-talk': closed,
+          'jumat-bersih': closed,
+          notStarted: { startDate },
+        }),
+    };
+  };
+
+  it('says when reporting starts instead of opening a report before the start date', async () => {
+    const user = userEvent.setup();
+    renderTft(TFT_PATHS.home, beforeStart('2026-12-07'));
+    await user.click(await screen.findByRole('button', { name: LUNCH }));
+    const popup = await screen.findByRole('dialog', { name: 'Pelaporan belum dimulai' });
+    expect(within(popup).getByText('Laporan dapat dikirim mulai 07/12/2026.')).toBeTruthy();
+    expect(popup.textContent).not.toMatch(/hanya dapat dikirim oleh/);
+    expect(screen.queryByRole('list', { name: 'Langkah laporan' })).toBeNull();
+    await user.click(within(popup).getByRole('button', { name: 'Mengerti' }));
+    // Browsing stays available.
+    expect(screen.getByRole('button', { name: CLEAN })).toBeTruthy();
+  });
+
+  it.each([TFT_PATHS.details('casual-talk'), TFT_PATHS.exception('manager-lunch')])(
+    'guards %s while no start date is set',
+    async (path) => {
+      renderTft(path, beforeStart(null));
+      const popup = await screen.findByRole('dialog', { name: 'Pelaporan belum dimulai' });
+      expect(
+        within(popup).getByText('Laporan dapat dikirim setelah tanggal mulai ditetapkan.'),
+      ).toBeTruthy();
+      expect(screen.queryByLabelText(/Unit pelaksanaan/)).toBeNull();
+    },
+  );
+
   it('guards the Casual Talk route below Section Head', async () => {
     renderTft(
       TFT_PATHS.details('casual-talk'),

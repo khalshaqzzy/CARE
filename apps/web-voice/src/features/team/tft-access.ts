@@ -8,15 +8,18 @@ import { TFT_LIVE_DATA } from './tft-data-mode';
  * (Time for Team > Peluncuran) and enforced by the API (INT-04). Kept small:
  * the Home card imports it into the main bundle.
  */
-export type TftAccess = { open: boolean; startDate: string | null };
+export type TftAccess = {
+  open: boolean;
+  startDate: string | null;
+  /** Open and the start date has arrived; before it TFT is browse-only. */
+  reportingActive: boolean;
+};
 
-const CLOSED: TftAccess = { open: false, startDate: null };
+const CLOSED: TftAccess = { open: false, startDate: null, reportingActive: false };
 
 /** Development sample data opens only with `VITE_TFT_PREVIEW=true`. */
-const SAMPLE: TftAccess = {
-  open: import.meta.env.DEV && import.meta.env.VITE_TFT_PREVIEW === 'true',
-  startDate: null,
-};
+const PREVIEW = import.meta.env.DEV && import.meta.env.VITE_TFT_PREVIEW === 'true';
+const SAMPLE: TftAccess = { open: PREVIEW, startDate: null, reportingActive: PREVIEW };
 
 /** Closed when the API is unreachable or answers anything but the access state. */
 export async function fetchTftAccess(): Promise<TftAccess> {
@@ -28,7 +31,11 @@ export async function fetchTftAccess(): Promise<TftAccess> {
     });
     if (!response.ok) return CLOSED;
     const body = (await response.json()) as Partial<TftAccess>;
-    return { open: body.open === true, startDate: body.startDate ?? null };
+    return {
+      open: body.open === true,
+      startDate: body.startDate ?? null,
+      reportingActive: body.reportingActive === true,
+    };
   } catch {
     return CLOSED;
   }

@@ -1,5 +1,21 @@
 # CARE Session Handoff
 
+## TFT launch controls: access and start date independent — 14 December 2026
+
+**Problem:** CARE Admin could not open Time for Team without an effective start date ("Buka akses" disabled), so employees could not explore TFT before the INT-04 date was decided.
+
+**Change (`feat/tft-launch-independent`, from `staging` `f43d697`, ADR-0087 decision 1 amended):**
+
+- `TftLaunchService`: the "open requires a start date" rule is gone. New `reportingActive` (Open and the start date has arrived) on `GET /tft/access` and the admin view; `launched` (start-date lock) no longer depends on access, so closing TFT cannot unlock a started date. `requireReportingActive()` refuses employee report, explanation, edit and delete with 403 `TFT_REPORTING_NOT_STARTED`. Admin corrections are unchanged.
+- `GET /tft/permissions`: nobody may report while reporting is inactive; the answer carries `notStarted: { startDate }`.
+- Monitoring, trend and leaderboard count no obligation while the start date is unset (before, they would have counted all past weeks). Reminders already required Open + a reached date.
+- CARE Admin Peluncuran: "Buka akses" always available, new "Pelaporan" row (Aktif / Belum aktif), open dialog explains browse-only. web-voice: the restricted popup reads "Pelaporan belum dimulai" with the start date.
+- OpenAPI (`TftAccess`, `TftLaunchSettings`, `TftPermissions`) and contracts regenerated. PRD, ADR-0087, `tftIntegrationPlan.md`, `tftMergePackage.md` updated.
+
+**Checks (local, Windows):** API typecheck; ESLint and Prettier on changed files; TFT integration 7/7 on a throwaway Postgres (all five access/date combinations, closing and reopening, lock while Closed, reminders); web-voice TFT unit tests 150/150; manual walk-through of all five combinations in local CARE Admin and the workforce app (synthetic seed only).
+
+**Open (Product Owner):** whether weeks while access is Closed after the start date should still count as obligations (unchanged: they count); the INT-04 date itself. Staging stays Closed with no start date.
+
 ## Account hardening, step 1 — 10 December 2026
 
 **Problem:** VAPT retest (9–10 December): birth-date guesses had two independent budgets (about 960 per account per day, N1); pre-authentication answers revealed account state (N3); `login()` skipped argon2 for unknown accounts (F3); account buckets let anyone lock another employee out (F6); passwords needed only 6 characters (F5).

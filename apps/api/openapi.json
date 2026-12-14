@@ -38018,7 +38018,7 @@
       },
       "TftPermissions": {
         "type": "object",
-        "description": "Reporting permission per activity id.",
+        "description": "Reporting permission per activity id. `notStarted` is present while reporting waits for the effective start date (none may report).",
         "required": [
           "manager-lunch",
           "casual-talk",
@@ -38064,6 +38064,19 @@
               },
               "reason": {
                 "type": "string"
+              }
+            }
+          },
+          "notStarted": {
+            "type": "object",
+            "required": [
+              "startDate"
+            ],
+            "properties": {
+              "startDate": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
               }
             }
           }
@@ -39276,7 +39289,8 @@
         "type": "object",
         "required": [
           "open",
-          "startDate"
+          "startDate",
+          "reportingActive"
         ],
         "properties": {
           "open": {
@@ -39286,6 +39300,9 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "reportingActive": {
+            "type": "boolean"
           }
         }
       },
@@ -39295,6 +39312,7 @@
           "open",
           "startDate",
           "launched",
+          "reportingActive",
           "version",
           "updatedAt",
           "canEdit",
@@ -39311,6 +39329,9 @@
             "nullable": true
           },
           "launched": {
+            "type": "boolean"
+          },
+          "reportingActive": {
             "type": "boolean"
           },
           "version": {

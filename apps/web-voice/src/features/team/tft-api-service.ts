@@ -29,7 +29,8 @@ export class TftApiError extends Error {
 
 function failure(status: number, body: ApiFailure, activityId?: TftActivityId): Error {
   const message = body.message ?? 'Permintaan gagal. Coba lagi.';
-  if (body.code === 'TFT_REPORT_FORBIDDEN')
+  // Reporting before the effective start date shows the same popup, worded for it.
+  if (body.code === 'TFT_REPORT_FORBIDDEN' || body.code === 'TFT_REPORTING_NOT_STARTED')
     return new TftReportForbiddenError(body.meta?.activityId ?? activityId ?? 'manager-lunch');
   if (body.code === 'TFT_ACCESS_DENIED') return new TftAccessError(message);
   if (body.code === 'TFT_OBLIGATION_TAKEN') return new TftObligationTakenError(message);

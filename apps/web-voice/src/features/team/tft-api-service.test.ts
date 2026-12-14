@@ -57,7 +57,12 @@ describe('TFT API service', () => {
   });
 
   it('maps server refusals to the errors the screens handle', async () => {
-    const codes = ['TFT_REPORT_FORBIDDEN', 'TFT_ACCESS_DENIED', 'TFT_OBLIGATION_TAKEN'];
+    const codes = [
+      'TFT_REPORT_FORBIDDEN',
+      'TFT_ACCESS_DENIED',
+      'TFT_OBLIGATION_TAKEN',
+      'TFT_REPORTING_NOT_STARTED',
+    ];
     let index = 0;
     stubFetch(() => ({
       status: 403,
@@ -68,6 +73,8 @@ describe('TFT API service', () => {
     await expect(service.submitException(input)).rejects.toBeInstanceOf(TftReportForbiddenError);
     await expect(service.deleteRecord('r1')).rejects.toBeInstanceOf(TftAccessError);
     await expect(service.submitException(input)).rejects.toBeInstanceOf(TftObligationTakenError);
+    // Before the effective start date the same popup opens, worded for it.
+    await expect(service.submitException(input)).rejects.toBeInstanceOf(TftReportForbiddenError);
   });
 
   it('reads a missing record as null and passes monitoring filters as query', async () => {

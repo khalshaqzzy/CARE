@@ -4724,7 +4724,7 @@ export interface components {
             /** Format: date-time */
             generatedAt: string;
         };
-        /** @description Reporting permission per activity id. */
+        /** @description Reporting permission per activity id. `notStarted` is present while reporting waits for the effective start date (none may report). */
         TftPermissions: {
             "manager-lunch": {
                 allowed: boolean;
@@ -4737,6 +4737,10 @@ export interface components {
             "jumat-bersih": {
                 allowed: boolean;
                 reason?: string;
+            };
+            notStarted?: {
+                /** Format: date */
+                startDate: string | null;
             };
         };
         TftUnitOptions: {
@@ -5049,12 +5053,14 @@ export interface components {
             open: boolean;
             /** Format: date */
             startDate: string | null;
+            reportingActive: boolean;
         };
         TftLaunchSettings: {
             open: boolean;
             /** Format: date */
             startDate: string | null;
             launched: boolean;
+            reportingActive: boolean;
             version: number;
             /** Format: date-time */
             updatedAt: string;

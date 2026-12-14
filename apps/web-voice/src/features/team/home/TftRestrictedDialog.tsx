@@ -1,6 +1,7 @@
 import { Button, Dialog } from '@care/ui';
 import { LockKeyhole } from 'lucide-react';
 import type { TftReportingPermissions } from '../report/tft-authorization';
+import { isoToDisplayDate } from '../report/tft-datetime';
 import { tftActivity, type TftActivityId } from './tft-activities';
 // Same card and badge styling as the approved Coming Soon dialog.
 import '../time-for-team.css';
@@ -24,11 +25,13 @@ export function TftRestrictedDialog({
   const permission = activityId && permissions ? permissions[activityId] : null;
   const level = permission && !permission.allowed ? permission.requiredLevel : 'Manager';
   const label = activityId ? tftActivity(activityId).label : 'Kegiatan ini';
+  const notStarted = permissions?.notStarted;
+  const title = notStarted ? 'Pelaporan belum dimulai' : 'Akses terbatas';
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Akses terbatas"
+      title={title}
       size="sm"
       className="tft-soon-dialog"
     >
@@ -37,11 +40,21 @@ export function TftRestrictedDialog({
           <LockKeyhole size={34} strokeWidth={2.25} />
         </span>
         <p className="tft-soon__title" aria-hidden="true">
-          Akses terbatas
+          {title}
         </p>
         <p className="tft-soon__text">
-          Laporan {label} hanya dapat dikirim oleh {level} atau jabatan di atasnya. Hubungi {level}{' '}
-          unit kamu untuk melaporkannya.
+          {notStarted ? (
+            notStarted.startDate ? (
+              `Laporan dapat dikirim mulai ${isoToDisplayDate(notStarted.startDate)}.`
+            ) : (
+              'Laporan dapat dikirim setelah tanggal mulai ditetapkan.'
+            )
+          ) : (
+            <>
+              Laporan {label} hanya dapat dikirim oleh {level} atau jabatan di atasnya. Hubungi{' '}
+              {level} unit kamu untuk melaporkannya.
+            </>
+          )}
         </p>
         {permissions?.simulatedRole ? (
           <p className="tft-v2-restricted__note">

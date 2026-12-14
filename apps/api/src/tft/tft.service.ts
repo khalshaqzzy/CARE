@@ -271,17 +271,25 @@ export class TftService {
 
   /* ---- Reading options ------------------------------------------------ */
 
+  /**
+   * Who may report what. Before the effective start date (or while it is
+   * unset) nobody may, and `notStarted` says from when reporting opens.
+   */
   async permissions(actor: AuthActor) {
+    const { reportingActive, startDate } = await this.launch.state();
     const entries = await Promise.all(
       ACTIVITY_IDS.map(async (id) => {
-        const units = await this.org.reportableUnits(actor, id);
+        const units = reportingActive ? await this.org.reportableUnits(actor, id) : [];
         return [
           id,
           units.length ? { allowed: true } : { allowed: false, requiredLevel: REQUIRED_LEVEL[id] },
         ] as const;
       }),
     );
-    return Object.fromEntries(entries);
+    return {
+      ...Object.fromEntries(entries),
+      ...(reportingActive ? {} : { notStarted: { startDate } }),
+    };
   }
 
   async units(actor: AuthActor, activity: unknown) {
@@ -480,7 +488,8 @@ export class TftService {
       );
     }
     const isDone: DoneCheck = (unitId, activityId, scheduled) => {
-      if (start && scheduled < start) return 'exempt';
+      // No obligation counts before the effective start date, or at all while it is unset.
+      if (!start || scheduled < start) return 'exempt';
       if (!exists(unitId, scheduled)) return 'exempt';
       const state = states.get(`${unitId}|${activityId}|${weekStart(scheduled)}`);
       return state && state !== 'pending' ? state : null;
@@ -874,6 +883,7 @@ export class TftService {
   /* ---- Reports -------------------------------------------------------- */
 
   async submitReport(actor: AuthActor, raw: unknown, files: Express.Multer.File[], key?: string) {
+    await this.launch.requireReportingActive();
     const input = parse(reportSchema, this.parseData(raw));
     return this.idempotent(
       actor,
@@ -1000,6 +1010,7 @@ export class TftService {
 
   /** Owner correction within the 24-hour window (Edit Laporan). */
   async updateReport(actor: AuthActor, id: string, raw: unknown, files: Express.Multer.File[]) {
+    await this.launch.requireReportingActive();
     const input = parse(reportUpdateSchema, this.parseData(raw));
     const row = await this.findRecord(id);
     if (!this.visibleTo(row, actor) || row.kind !== TftRecordKind.REPORT)
@@ -1153,6 +1164,7 @@ export class TftService {
   }
 
   async submitExplanation(actor: AuthActor, body: unknown, key?: string) {
+    await this.launch.requireReportingActive();
     const input = parse(explanationSchema, body);
     return this.idempotent(actor, 'tft-explanation', key, input, async () => {
       const unit = await this.org.reportableUnit(actor, input.activityId, input.unitId);
@@ -1216,6 +1228,7 @@ export class TftService {
 
   /** Owner correction of an explanation (before assessment, within 24 hours). */
   async updateExplanation(actor: AuthActor, id: string, body: unknown) {
+    await this.launch.requireReportingActive();
     const input = parse(explanationUpdateSchema, body);
     const row = await this.findRecord(id);
     if (!this.visibleTo(row, actor) || row.kind !== TftRecordKind.EXPLANATION)
@@ -1339,6 +1352,7 @@ export class TftService {
   /* ---- Deletion --------------------------------------------------------- */
 
   async deleteOwn(actor: AuthActor, id: string) {
+    await this.launch.requireReportingActive();
     const row = await this.findRecord(id);
     if (!this.visibleTo(row, actor)) throw forbiddenAsNotFound();
     this.ownerAccess(row, actor, 'delete');

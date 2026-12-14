@@ -48,9 +48,13 @@ const photoUrls = arrayOf(string);
 export const tftSchemas: Record<string, object> = {
   TftPermissions: {
     type: 'object',
-    description: 'Reporting permission per activity id.',
+    description:
+      'Reporting permission per activity id. `notStarted` is present while reporting waits for the effective start date (none may report).',
     required: activityId.enum,
-    properties: Object.fromEntries(activityId.enum.map((id) => [id, access])),
+    properties: {
+      ...Object.fromEntries(activityId.enum.map((id) => [id, access])),
+      notStarted: object({ startDate: nullable(date) }),
+    },
   },
   TftUnitOptions: arrayOf(unitOption),
   TftOrganization: arrayOf(orgUnit),
@@ -199,11 +203,12 @@ export const tftSchemas: Record<string, object> = {
   }),
   TftAdminRecordList: arrayOf(ref('TftAdminRecord')),
   TftAdminSummary: object({ waiting: integer, unreadNotifications: integer }),
-  TftAccess: object({ open: boolean, startDate: nullable(date) }),
+  TftAccess: object({ open: boolean, startDate: nullable(date), reportingActive: boolean }),
   TftLaunchSettings: object({
     open: boolean,
     startDate: nullable(date),
     launched: boolean,
+    reportingActive: boolean,
     version: integer,
     updatedAt: dateTime,
     canEdit: boolean,

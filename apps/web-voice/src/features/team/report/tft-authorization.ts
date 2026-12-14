@@ -47,6 +47,8 @@ export type TftReportPermission =
 export type TftReportingPermissions = Record<TftActivityId, TftReportPermission> & {
   /** Set while the permissions come from a simulated level, for an honest label. */
   simulatedRole?: string;
+  /** Set while reporting waits for the effective start date (null = not set yet). */
+  notStarted?: { startDate: string | null };
 };
 
 export function isSimulatedRole(value: string | null): value is TftSimulatedRole {

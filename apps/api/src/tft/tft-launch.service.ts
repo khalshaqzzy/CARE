@@ -1,9 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { AccountKind, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import type { AuthActor } from '../auth/auth.types';
 import { PolicyService } from '../auth/policy.service';
-import { badRequest, conflict, forbiddenAsNotFound } from '../common/errors';
+import { AppError, badRequest, conflict, forbiddenAsNotFound } from '../common/errors';
 import { parse } from '../common/validation';
 import { loadConfig } from '../config';
 import { PrismaService } from '../prisma.service';
@@ -17,12 +17,25 @@ const HISTORY_LIMIT = 20;
 /** Typed by CARE Admin to move the start date after launch (it recalculates past completion). */
 export const TFT_START_CHANGE_PHRASE = 'UBAH TANGGAL MULAI';
 
+/**
+ * Access and the effective start date are independent settings:
+ * - access decides whether employees can open Time for Team at all (Closed
+ *   shows Coming Soon); while Closed, reminders stop;
+ * - the start date decides from when reporting, obligations (Completion Rate,
+ *   Leaderboard) and reminders run. Before it, or while it is unset, an Open
+ *   Time for Team can only be browsed.
+ */
 export type TftLaunchState = {
   open: boolean;
   /** First Monday (YYYY-MM-DD, WIB) whose obligations count; null until set. */
   startDate: string | null;
-  /** Open and the start date has arrived: the start date is now locked. */
+  /**
+   * The start date has arrived (whether or not access is Open): obligations
+   * count from it, so the date is locked.
+   */
   launched: boolean;
+  /** Employees may report: access is Open and the start date has arrived. */
+  reportingActive: boolean;
   version: number;
   updatedAt: string;
 };
@@ -72,7 +85,8 @@ export class TftLaunchService {
     return {
       open: row.open,
       startDate,
-      launched: row.open && startDate !== null && startDate <= today,
+      launched: startDate !== null && startDate <= today,
+      reportingActive: row.open && startDate !== null && startDate <= today,
       version: row.version,
       updatedAt: row.updatedAt.toISOString(),
     };
@@ -91,10 +105,25 @@ export class TftLaunchService {
     return this.view(await this.row()).startDate;
   }
 
-  /** Employees see only whether TFT is open and from when it counts. */
+  /** Employees see only whether TFT is open, from when it counts and whether they may report. */
   async access() {
     const state = await this.state();
-    return { open: state.open, startDate: state.startDate };
+    return { open: state.open, startDate: state.startDate, reportingActive: state.reportingActive };
+  }
+
+  /** Employee reports and explanations wait for the effective start date. */
+  async requireReportingActive() {
+    const state = await this.state();
+    if (state.reportingActive) return;
+    throw new AppError(
+      'TFT_REPORTING_NOT_STARTED',
+      state.startDate
+        ? `Pelaporan Time for Team dimulai ${isoToDisplayDate(state.startDate)}.`
+        : 'Pelaporan Time for Team belum dimulai.',
+      HttpStatus.FORBIDDEN,
+      [],
+      { startDate: state.startDate },
+    );
   }
 
   /** Reports and explanations may not be dated before the effective start date. */
@@ -145,8 +174,6 @@ export class TftLaunchService {
     const today = jakartaToday();
     if (input.startDate !== null && weekStart(input.startDate) !== input.startDate)
       throw invalid('Tanggal mulai harus hari Senin.');
-    if (input.open && input.startDate === null)
-      throw invalid('Tetapkan tanggal mulai sebelum membuka Time for Team.');
     await this.prisma.$transaction(async (tx) => {
       const current = await this.read(tx);
       if (current.version !== input.expectedVersion)
