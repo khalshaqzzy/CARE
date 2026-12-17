@@ -203,3 +203,16 @@ pin all three packages to 1.37.0-r32. The rebuilt `care-web-admin` and
 `care-postgres` images scan clean for High/Critical with Trivy 0.70.0; Hadolint
 passes. `care-caddy` reports only the registered go-jose exception
 (CVE-2026-116587, expiring 31 December 2026).
+
+## 17 December 2026: BusyBox 1.37.0-r34 and krb5-libs 1.22.4-r0
+
+Alpine v3.24 retired BusyBox 1.37.0-r32 and krb5-libs 1.22.3-r0, so the
+pinned `apk add` lines stopped resolving and the staging run for PR #155 failed
+in "Production containers and routing" before any image was scanned. The
+current v3.24 `main` index carries `busybox`, `busybox-binsh` and `ssl_client`
+1.37.0-r34 and `krb5-libs` 1.22.4-r0; every other pin still matches it. Both
+nginx runtimes and the Postgres runtime now pin those versions. The same change
+moves `vite` from 8.2.4 to 8.2.6 for CVE-2026-140097 (GHSA-p4f5-76q4-ffq7,
+critical, network-exposed dev server); the advisory lists 8.2.5 as patched, but
+that version was never published. The hosted container and Trivy gates remain
+the release checks.
