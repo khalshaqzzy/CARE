@@ -214,5 +214,11 @@ current v3.24 `main` index carries `busybox`, `busybox-binsh` and `ssl_client`
 nginx runtimes and the Postgres runtime now pin those versions. The same change
 moves `vite` from 8.2.4 to 8.2.6 for CVE-2026-140097 (GHSA-p4f5-76q4-ffq7,
 critical, network-exposed dev server); the advisory lists 8.2.5 as patched, but
-that version was never published. The hosted container and Trivy gates remain
-the release checks.
+that version was never published. The rebuilt `care-caddy` image then failed
+Trivy on seven High Go findings (CVE-2026-97044, -97047, -97048, -97049 and
+-97053 in the Go 1.26.10 standard library and golang.org/x/net v0.62.0), so the
+Caddy build moves to `golang:1.26.12-alpine` and to x/net v0.64.0, x/crypto
+v0.60.0 and x/text v0.44.0, which x/net v0.64.0 requires. All five images
+(API, web-voice, web-admin, Postgres, Caddy) were built and scan clean for
+High/Critical with Trivy 0.70.0, and the production Caddyfile validates. The
+hosted container and Trivy gates remain the release checks.
