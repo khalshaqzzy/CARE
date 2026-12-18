@@ -39,7 +39,7 @@ RUN apk add --no-cache --repository https://dl-4.alpinelinux.org/v3.24/main \
   libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libexpat=2.11.0-r0 libuuid=2.42.3-r1 pcre2=10.49-r0 \
   tiff=4.7.2-r0 libx11=1.8.14-r0 brotli-libs=1.2.1-r0 curl=8.23.0-r0 libcurl=8.23.0-r0 \
   musl=1.2.6-r3 musl-utils=1.2.6-r3 libxslt=1.1.43-r4 libxml2=2.13.9-r5 zlib=1.4-r0 \
-  busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32
+  busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35
 COPY deploy/nginx/spa.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chown=101:101 /workspace/apps/web-admin/dist/ /usr/share/nginx/html/
 USER 101

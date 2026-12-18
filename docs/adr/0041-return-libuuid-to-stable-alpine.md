@@ -203,3 +203,26 @@ pin all three packages to 1.37.0-r32. The rebuilt `care-web-admin` and
 `care-postgres` images scan clean for High/Critical with Trivy 0.70.0; Hadolint
 passes. `care-caddy` reports only the registered go-jose exception
 (CVE-2026-116587, expiring 31 December 2026).
+
+## 17 December 2026: BusyBox 1.37.0-r35 and krb5-libs 1.22.4-r0
+
+Alpine v3.24 retired BusyBox 1.37.0-r32 and krb5-libs 1.22.3-r0, so the
+pinned `apk add` lines stopped resolving and the staging run for PR #155 failed
+in "Production containers and routing" before any image was scanned. The
+current v3.24 `main` index carries `busybox`, `busybox-binsh` and `ssl_client`
+1.37.0-r35 and `krb5-libs` 1.22.4-r0; every other pin still matches it. Both
+nginx runtimes and the Postgres runtime now pin those versions. The same change
+moves `vite` from 8.2.4 to 8.2.6 for CVE-2026-140097 (GHSA-p4f5-76q4-ffq7,
+critical, network-exposed dev server); the advisory lists 8.2.5 as patched, but
+that version was never published. The rebuilt `care-caddy` image then failed
+Trivy on seven High Go findings (CVE-2026-97044, -97047, -97048, -97049 and
+-97053 in the Go 1.26.10 standard library and golang.org/x/net v0.62.0), so the
+Caddy build moves to `golang:1.26.12-alpine` and to x/net v0.64.0, x/crypto
+v0.60.0 and x/text v0.44.0, which x/net v0.64.0 requires. All five images
+(API, web-voice, web-admin, Postgres, Caddy) were built and scan clean for
+High/Critical with Trivy 0.70.0, and the production Caddyfile validates. The
+hosted container and Trivy gates remain the release checks. BusyBox moved again
+to 1.37.0-r35 on 17 December (16:15 UTC) before the PR run, so the pins follow it;
+Alpine keeps only the newest revision in its index. The PR run then flagged
+GHSA-rjr7-jggh-pgcp (High, chi RealIP X-Forwarded-For spoofing) in
+`github.com/go-chi/chi/v5` v5.2.5 inside Caddy, so the Caddy build pins chi v5.3.2.
