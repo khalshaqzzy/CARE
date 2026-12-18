@@ -17,7 +17,7 @@ RUN --mount=type=cache,id=care-caddy-go-mod,target=/go/pkg/mod \
   && go mod init care/caddy \
   && go get github.com/caddyserver/caddy/v2@v2.11.4 \
   && go get golang.org/x/crypto@v0.60.0 golang.org/x/net@v0.64.0 golang.org/x/text@v0.44.0 google.golang.org/grpc@v1.83.2 \
-    github.com/klauspost/compress@v1.20.2 github.com/go-jose/go-jose/v4@v4.1.6 \
+    github.com/klauspost/compress@v1.20.2 github.com/go-jose/go-jose/v4@v4.1.6 github.com/go-chi/chi/v5@v5.3.2 \
   && go mod tidy \
   && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/caddy .
 

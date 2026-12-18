@@ -223,4 +223,6 @@ v0.60.0 and x/text v0.44.0, which x/net v0.64.0 requires. All five images
 High/Critical with Trivy 0.70.0, and the production Caddyfile validates. The
 hosted container and Trivy gates remain the release checks. BusyBox moved again
 to 1.37.0-r35 on 17 December (16:15 UTC) before the PR run, so the pins follow it;
-Alpine keeps only the newest revision in its index.
+Alpine keeps only the newest revision in its index. The PR run then flagged
+GHSA-rjr7-jggh-pgcp (High, chi RealIP X-Forwarded-For spoofing) in
+`github.com/go-chi/chi/v5` v5.2.5 inside Caddy, so the Caddy build pins chi v5.3.2.
