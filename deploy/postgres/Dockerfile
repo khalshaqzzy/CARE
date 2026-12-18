@@ -24,7 +24,7 @@ USER 0
 # Stable Alpine now carries the patched libuuid release on both architectures.
 RUN apk add --no-cache libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 libuuid=2.42.3-r1 \
   musl=1.2.6-r3 musl-utils=1.2.6-r3 libxslt=1.1.43-r4 libxml2=2.13.9-r5 zlib=1.4-r0 krb5-libs=1.22.4-r0 \
-  busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 \
+  busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35 \
   && rm -f /usr/local/bin/gosu
 COPY --from=pgvector-build /usr/local/lib/postgresql/vector.so /usr/local/lib/postgresql/vector.so
 COPY --from=pgvector-build /usr/local/share/postgresql/extension/vector* /usr/local/share/postgresql/extension/
